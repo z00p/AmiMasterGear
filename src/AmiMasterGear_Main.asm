@@ -30,6 +30,9 @@ ColorDebug=1
 
 ; -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
+	IFD	AMG_RTGMODE
+	JSR	AmgModeArgs		; RTGMODE= on the Shell line (AmgRtgMode.asm; A0/D0 kept)
+	ENDC
 	IFD	AUTOTEST
 	JSR	AutoArgs		; test builds: the ROM is the command line
 	ENDC
@@ -37,6 +40,9 @@ ColorDebug=1
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V21
+	DC.B	"$VER: AmiMasterGear 2.1 (01.12.2026)",0,0
+	ELSE
 	IFD	AMG_V20
 	DC.B	"$VER: AmiMasterGear 2.0 (28.11.2026)",0,0
 	ELSE
@@ -47,6 +53,7 @@ ColorDebug=1
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC

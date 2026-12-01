@@ -1,9 +1,81 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.0 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 2.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 2.1 (1 December 2026)
+
+### The RTG program
+- The screen mode the game plays in can be chosen (`AMG_RTGMODE`, `src/AmgRtgMode.asm`, with
+  rtg-framework's `src/rtgmode.s`). Display > RTG mode > Pick mode... opens the ASL screen mode
+  requester with the usable modes only (a 16-bit format the program draws, at least 256x224);
+  Automatic goes back to the Screen setting (Sharp or Bigger). The choice is written to
+  `AmiMasterGear.config` as `RtgMode` at once and used from the next Power ON. `RTGMODE=AUTO`,
+  `RTGMODE=<w>x<h>` or `RTGMODE=$<ModeID>` as a ToolType of the RTG icon or a Shell word wins
+  over it. A saved mode the board no longer has is passed over (the config keeps it). The
+  picture goes in the middle of the mode at the largest whole-number scale that fits. A chosen
+  mode that does not open: the automatic one is used for the rest of the run and the menu's
+  title says so ("RTG 800x600 did not open: Automatic used."). The menu keeps its own size.
+- The TMS9918 picture modes are drawn (`AMG_RTGTMS`, `src/AmgRtgTms.asm`): the text mode,
+  Graphic II and the TMS sprites, the modes the AGA program draws, a line at a time as the VDP
+  does, in the TMS's fixed colours. Black Sea Treasure Hunters plays on RTG (2.0: black).
+- Display menu (`AMG_DISPMENU`), in the big and the classic menu: RTG mode, then Black Border
+  (Amiga-B), Show fps., Video Emulation and Screen mode on exit, moved from Options. The same
+  keys, ticks and prefs as before. The submenus open at their item's right edge, clear of its
+  text.
+- Big menu:
+  - Full-size close and depth gadgets in the title bars (`AMG_BIGGADS`); in 2.0 they were thin
+    slivers under the tall title bar.
+  - Screen Options in four rows, Screen:, GFX Refresh:, Scanlines:, Style:, the labels in one
+    column and the selectors at one x and width (`AMG_NOSPRROW`, `AMG_BIGLAYOUT`,
+    `AMG_COLONS`). SPR Refresh is no longer shown there: its value stays in the prefs and is
+    saved as before, and the classic menu still shows it.
+  - Cartridge: its rows level with Screen Options', ROM: and RAM: in wider fields, and the Game
+    Gear / Master System selector as the fourth row, labelled System: (`AMG_MODEROW`). Insert
+    still sets it from the file's extension. The cartridge name is cut at 29 characters (33).
+  - Cartridge and Screen Options one row (16 lines) taller than Juan's boxes, not 24 lines,
+    their rows at his spacing; the space saved goes between the groups (`AMG_BIGCOMPACT`).
+- Config writes (`AMG_CFGBIG`): the menu writes Scanlines, ScanlineStyle and RtgMode into
+  `AmiMasterGear.config`, reading the whole file first. 2.0 read at most 2047 bytes and skipped
+  the write without a word when the file was longer: its sample config (2002 bytes) worked, but
+  a few added lines stopped Scanlines and Style being kept. Both readers (the menu's and the
+  start-up one, 4095 bytes in 2.0) now take up to 16383 bytes. When the file can't be read, is
+  too long or can't be written (write-protected, locked), Juan's error window says
+  "AmiMasterGear.config not saved" or "AmiMasterGear.config too big". A missing config is made
+  with the line, as before. The sample config has an `RtgMode = Auto` line (2556 bytes).
+
+### Both programs
+- Submenu ticks follow the pick (`AMG_TICKFIX`). Since v0.8, Screen mode on exit (No Change /
+  Force to PAL / Force to NTSC) and Country Code (European / Japanese) set their ticks one item
+  early, in Country Code and in xpk for save, so ticks piled up and the wrong choice showed;
+  Force to NTSC also set a bit at address 12 (low memory) through an item that does not exist.
+  Each submenu now ticks its own choice, and a missing item is skipped.
+- The Game Gear / Master System selector starts at the choice saved with Save Prefs
+  (`AMG_SYSROW`); v0.8 always started it at Game Gear, and Power ON read that back over the
+  saved choice. Without prefs it starts at Game Gear as before. Insert still sets it from the
+  extension (.sms, .gg), so the saved choice decides only for other extensions.
+- Titles, About and the version string say 2.1 (`AMG_V21`); About says "(December 2026)".
+
+### Checked
+- On an A1200 with a PiStorm (Emu68), HDMI 1080p60, the RTG program: Black Sea Treasure Hunters
+  in the TMS modes, and in a mode picked with Pick mode... (the board's modes listed); the
+  Display menu and its ticks; the big menu's layout; Silver Valley (.sms) and GG Aleste 3 (.gg,
+  run as a Game Gear from its extension); Scanlines On and Blended kept across a restart; System
+  set to Master System with Save Prefs, kept after a restart; Sonic the Hedgehog; the 2.1 titles.
+  The AGA program: the 2.1 titles and About.
+- In WinUAE: Black Sea Treasure Hunters on RTG against Mesen 2 with the same presses, every LCD
+  pixel the same colour (start-up menu, title, intro, game with sprites); the RTGMODE= word, the
+  saved mode and Auto in each order; the ticks in the big menu, the classic menu and the AGA
+  program's Options (three rounds of picks); config writes (a read-only and a 19249-byte file
+  give the message and stay unchanged, a missing file is made); the System selector across
+  restarts; the big menu at 1920x1080 and 1280x720.
+- `sh build.sh rel20` still builds the 2.0 programs byte for byte.
+
+### Known differences (RTG)
+- Double with the display at 50 Hz: about 4% of frames miss the blank and show a frame late (a
+  small judder), as in 2.0. At 60 Hz it is clean. Workaround: Single, or 60 Hz output.
 
 ## 2.0 (28 November 2026)
 

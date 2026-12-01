@@ -1,8 +1,8 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 2.0] [--draft]   -> build/release/
+  python tools/make_release.py [--version 2.1] [--draft]   -> build/release/
 
-Builds the two programs (`sh build.sh rel20`: AGA and RTG) and the pad test cartridges
+Builds the two programs (`sh build.sh rel21`: AGA and RTG) and the pad test cartridges
 (tools/padtest_sms.py, needs sjasmplus) and stages:
 
   build/release/AmiMasterGear.info          the drawer's icon
@@ -32,8 +32,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "release")
 PKG = os.path.join(OUT, "AmiMasterGear")
 ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin"}
-PROGRAMS = ("AGA", "RTG")                                # build/rel20/<name>
-DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026"}
+PROGRAMS = ("AGA", "RTG")                                # build/rel21/<name>
+REL = "rel21"
+DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
@@ -97,7 +98,7 @@ def guide(readme, version):
     intro, secs = parts[0].strip("\n"), list(zip(parts[1::2], parts[2::2]))
     esc = lambda s: s.replace("\\", "\\\\").replace("@", "\\@")
     out = ["@database AmiMasterGear.guide",
-           "@$VER: AmiMasterGear.guide %s (%s)" % (version, DATES.get(version, "28.11.2026")),
+           "@$VER: AmiMasterGear.guide %s (%s)" % (version, DATES[version]),
            "@author Juan Antonio Gomez Galvez and z00p",
            '@node MAIN "AmiMasterGear %s"' % version, "", esc(intro), ""]
     for i, (title, _) in enumerate(secs):
@@ -234,11 +235,11 @@ def put(path, data):
 
 
 def build_programs(version):
-    if subprocess.run(["sh", "build.sh", "rel20"], cwd=ROOT).returncode:
-        sys.exit("sh build.sh rel20 failed")
+    if subprocess.run(["sh", "build.sh", REL], cwd=ROOT).returncode:
+        sys.exit("sh build.sh %s failed" % REL)
     exes = {}
     for name in PROGRAMS:
-        exe = os.path.join(ROOT, "build", "rel20", name)
+        exe = os.path.join(ROOT, "build", REL, name)
         d = open(exe, "rb").read()
         if struct.unpack(">I", d[:4])[0] != 0x3F3:
             sys.exit(name + ": not an Amiga executable")
@@ -319,4 +320,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "2.0", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "2.1", "--draft" in a)

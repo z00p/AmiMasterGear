@@ -624,6 +624,9 @@ ImprHelpJoy:
 
 ImpError:
 	IFD	AUTOTEST
+	IFD	AMG_ERRSHOW
+	JMP	AutoErrShow		; test: the window shown and grabbed, not waited for (AutoTest.asm)
+	ENDC
 	JMP	AutoError		; on the serial port, no window to click
 	ENDC
 	MOVE.L	A0,ImpErrorText0+$C
@@ -2497,8 +2500,22 @@ ForceNTSC:
 	MOVEQ	#$04,D3
 	MOVE.B	D3,DirPrefs+$18
 SetScrExit:
+	IFD	AMG_TICKFIX		; its own submenu, Screen mode on exit (Juan's 15 was Country Code)
+	IFD	AMG_DISPMENU
+	MOVE.L	#(0*$40)+5,D0		; Display > Screen mode on exit
+	MOVEQ	#3,D1
+	ELSE
+	MOVE.L	#(0*$40)+16,D0		; Options > Screen mode on exit
+	MOVEQ	#2,D1
+	ENDC
+	ELSE
+	IFD	AMG_DISPMENU
+	MOVE.L	#(0*$40)+10,D0		; (Juan's item 15: Country Code, now 10)
+	ELSE
 	MOVE.L	#(0*$40)+15,D0		; Nº Línea. (Sub-Item+Item)
+	ENDC
 	MOVEQ	#2,D1			; Nº menu.
+	ENDC
 	MOVEQ	#3-1,D4
 
 	BRA.S	PoneOptMenus
@@ -2513,9 +2530,23 @@ Japanese:
 	MOVEQ	#$02,D3
 	MOVE.B	D3,DirPrefs+$19
 SetCountry:
+	IFD	AMG_TICKFIX		; its own submenu, Country Code (Juan's 14 was xpk for save), two lines
+	IFD	AMG_DISPMENU
+	MOVE.L	#(0*$40)+10,D0		; Options > Country Code
+	ELSE
+	MOVE.L	#(0*$40)+15,D0
+	ENDC
+	MOVEQ	#2,D1
+	MOVEQ	#2-1,D4
+	ELSE
+	IFD	AMG_DISPMENU
+	MOVE.L	#(0*$40)+9,D0		; (Juan's item 14: xpk for save, now 9)
+	ELSE
 	MOVE.L	#(0*$40)+14,D0		; Nº Línea. (Sub-Item+Item)
+	ENDC
 	MOVEQ	#2,D1			; Nº menu.
 	MOVEQ	#3-1,D4
+	ENDC
 
 	NOP			; was BRA.S PoneOptMenus (the next instruction)
 
@@ -2531,6 +2562,13 @@ PoOpMeBuc:
 	BSR	CogeCheck
 	MOVEM.L	(SP)+,D0-D4
 
+	IFD	AMG_TICKFIX		; no such line (ItemAddress NULL): nothing written
+	CMPA.W	#0,A0
+	BNE.S	.it
+	LSR.B	#1,D3
+	BRA.S	PoOpMeCon
+.it:
+	ENDC
 	BCLR	#0,$C(A0)
 	LSR.B	#1,D3
 	BCC.S	PoOpMeCon
@@ -2624,63 +2662,123 @@ ActPreBuc2:
 	BSR	CogeCheck
 	SNE	$17(A5)				; Swap JoyPorts
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#3,D1
+	MOVEQ	#2,D0		; Display: Black Border
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#3,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$09(A5)				; Black Border
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#2,D1
+	MOVEQ	#3,D0		; Options: No illogical moves
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#4,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$14(A5)				; No illogical moves
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#2,D1
+	MOVEQ	#5,D0		; Auto-Load Battery
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#6,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$0B(A5)				; Auto-Load Battery
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#2,D1
+	MOVEQ	#6,D0		; Auto-Save Battery
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#7,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$0C(A5)				; Auto-Save Battery
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#2,D1
+	MOVEQ	#7,D0		; Ask for Save Battery
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#8,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$0D(A5)				; Ask for Save Battery
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#3,D1
+	MOVEQ	#3,D0		; Display: Show fps
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#10,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$12(A5)				; Show fps
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#3,D1
+	MOVE.L	#(0*$40)+4,D0	; Display: Video Emulation
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVE.L	#(0*$40)+12,D0	; Nº Línea. (Sub-Item+Item)
+	ENDC
 	BSR	CogeCheck
 	SNE	$1C(A5)				; Sprites Priorities
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#3,D1
+	MOVE.L	#(1*$40)+4,D0	; Display: Video Emulation
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVE.L	#(1*$40)+12,D0	; Nº Línea. (Sub-Item+Item)
+	ENDC
 	BSR	CogeCheck
 	SNE	$1D(A5)				; Background Priorities
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#3,D1
+	MOVE.L	#(2*$40)+4,D0	; Display: Video Emulation
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVE.L	#(2*$40)+12,D0	; Nº Línea. (Sub-Item+Item)
+	ENDC
 	BSR	CogeCheck
 	SNE	$1E(A5)				; Realtime Scroll changes
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#3,D1
+	MOVE.L	#(3*$40)+4,D0	; Display: Video Emulation
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVE.L	#(3*$40)+12,D0	; Nº Línea. (Sub-Item+Item)
+	ENDC
 	BSR	CogeCheck
 	SNE	$1F(A5)				; Realtime Scroll changes
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#2,D1
+	MOVEQ	#12,D0		; Disable Cheats
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#18,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$0E(A5)				; Disable Cheats
 
+	IFD	AMG_DISPMENU
+	MOVEQ	#2,D1
+	MOVEQ	#13,D0		; Ask for Reset
+	ELSE
 	MOVEQ	#2,D1		; Nº menu.
 	MOVEQ	#19,D0		; Nº Línea.
+	ENDC
 	BSR	CogeCheck
 	SNE	$0A(A5)				; Ask for Reset
 
@@ -2750,6 +2848,17 @@ PonPrefs:
 	MOVEQ	#0,D2
 	MOVE.B	$13(A5),D2
 	BSR	OverrideTag
+
+	IFD	AMG_SYSROW		; the System row from prefs $16 too (v0.8 left it at GadToolsBox's Game Gear)
+	LEA	MainMenuPunts,A0
+	LEA	MainMenuGTags,A1
+	MOVE.W	#GD_EmuType,D0
+	MOVE.L	#$8008000F,D1
+	MOVEQ	#0,D2
+	MOVE.B	$16(A5),D2
+	AND.W	#$0001,D2		; 0 Master System, 1 Game Gear
+	BSR	OverrideTag
+	ENDC
 
 	MOVE.B	$15(A5),D0
 	BFINS	D0,MainMenuNewMenu32+10{7:1}	; JoyStick 2
@@ -2916,7 +3025,11 @@ DirPrefs:
 	DC.B	$00		; $13 - Emulation Speed
 	DC.B	$FF		; $14 - No illogical moves
 	DC.B	$00		; $15 - JoyStick 2 ON
+	IFD	AMG_SYSROW
+	DC.B	$01		; $16 - System: Game Gear without a prefs file, as the row always started
+	ELSE
 	DC.B	$00		; $16 - Tipo de Consola (0=MS , 1=GG)
+	ENDC
 	DC.B	$00		; $17 - Swap JoyPorts
 	DC.B	1		; $18 - Screen on Exit.
 	DC.B	1		; $19 - Country code.
@@ -4097,6 +4210,9 @@ PunterosMenu:
 	DC.L	MenuProject
 	DC.L	MenuCartridges
 	DC.L	MenuOptions
+	IFD	AMG_RTGMODE
+	DC.L	MenuDisplay		; Display > RTG mode (AmgRtgMode.asm)
+	ENDC
 	DC.L	0,0
 
 MenuProject:
@@ -4140,20 +4256,26 @@ MenuOptions:
 	DC.L	ControlRET		; JoyStick 2
 	DC.L	ControlRET		; Overwrite
 	DC.L	ControlRET		; -----
+	IFND	AMG_DISPMENU		; (Display menu: AmgRtgMode.asm's MenuDisplay)
 	DC.L	ControlRET		; Black Border
+	ENDC
 	DC.L	ControlRET		; No illogical moves
 	DC.L	ControlRET		; -----
 	DC.L	ControlRET		; Auto-Load Battery
 	DC.L	ControlRET		; Auto-Save Battery
 	DC.L	ControlRET		; Ask for Save Battery
 	DC.L	ControlRET		; -----
+	IFND	AMG_DISPMENU
 	DC.L	ControlRET		; Show fps.
 	DC.L	ControlRET		; -----
 	DC.L	SubMenuVideo		; Video Emulation
 	DC.L	ControlRET		; -----
+	ENDC
 	DC.L	SubMenuXpk		; xpk for save
 	DC.L	SubMenuCountry		; Country Code
+	IFND	AMG_DISPMENU
 	DC.L	SubMenuExitmode		; Screen mode on exit
+	ENDC
 	DC.L	ControlRET		; -----
 	DC.L	ControlRET		; Disable Cheats
 	DC.L	ControlRET		; Ask for Reset

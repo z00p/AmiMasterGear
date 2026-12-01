@@ -2393,6 +2393,7 @@ MainMenuNewMenu34:
     DC.W    0
     DC.L    0,0
 
+	IFND	AMG_DISPMENU		; (in the Display menu: further down)
 MainMenuNewMenu35:
     DC.B    2,0
     DC.L    MainMenuMName35
@@ -2400,6 +2401,7 @@ MainMenuNewMenu35:
     DC.W    $0109
     DC.L    0,0
 
+	ENDC
 MainMenuNewMenu36:
     DC.B    2,0
     DC.L    MainMenuMName36
@@ -2440,6 +2442,7 @@ MainMenuNewMenu41:
     DC.W    0
     DC.L    0,0
 
+	IFND	AMG_DISPMENU		; (in the Display menu: further down)
 MainMenuNewMenu42:
     DC.B    2,0
     DC.L    MainMenuMName42
@@ -2494,6 +2497,7 @@ MainMenuNewMenu49:
     DC.W    0
     DC.L    0,0
 
+	ENDC
 MainMenuNewMenu50:
     DC.B    2,0
     DC.L    MainMenuMName50
@@ -2549,6 +2553,7 @@ MainMenuNewMenu57:
     DC.W    $0009
     DC.L    0,0
 
+	IFND	AMG_DISPMENU		; (in the Display menu: further down)
 MainMenuNewMenu58:
     DC.B    2,0
     DC.L    MainMenuMName58
@@ -2577,6 +2582,7 @@ MainMenuNewMenu61:
     DC.W    $0009
     DC.L    0,0
 
+	ENDC
 MainMenuNewMenu62:
     DC.B    2,0
     DC.L    $FFFFFFFF,0
@@ -2597,6 +2603,107 @@ MainMenuNewMenu64:
     DC.W    $0009
     DC.L    0,0
 
+	IFD	AMG_RTGMODE
+    DC.B    1,0			; Display > RTG mode > Pick mode... / Automatic (AmgRtgMode.asm)
+    DC.L    AmgModeMTitle,0
+    DC.W    0
+    DC.L    0,0
+    DC.B    2,0
+    DC.L    AmgModeMItem,0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    AmgModePickTx,0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    AmgModeAutoTx,0
+    DC.W    0
+    DC.L    0,0
+	IFD	AMG_DISPMENU		; Options' display items under it (AmiMasterGear_Menu.asm's numbers)
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+MainMenuNewMenu35:
+    DC.B    2,0
+    DC.L    MainMenuMName35
+    DC.L    MainMenuMComm35
+    DC.W    $0109
+    DC.L    0,0
+
+MainMenuNewMenu42:
+    DC.B    2,0
+    DC.L    MainMenuMName42
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+
+MainMenuNewMenu44:
+    DC.B    2,0
+    DC.L    MainMenuMName44
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+
+MainMenuNewMenu45:
+    DC.B    3,0
+    DC.L    MainMenuMName45
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+
+MainMenuNewMenu46:
+    DC.B    3,0
+    DC.L    MainMenuMName46
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+
+MainMenuNewMenu47:
+    DC.B    3,0
+    DC.L    MainMenuMName47
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+
+MainMenuNewMenu48:
+    DC.B    3,0
+    DC.L    MainMenuMName48
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+
+MainMenuNewMenu58:
+    DC.B    2,0
+    DC.L    MainMenuMName58
+    DC.L    0
+    DC.W    0
+    DC.L    0,0
+
+MainMenuNewMenu59:
+    DC.B    3,0
+    DC.L    MainMenuMName59
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+
+MainMenuNewMenu60:
+    DC.B    3,0
+    DC.L    MainMenuMName60
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+
+MainMenuNewMenu61:
+    DC.B    3,0
+    DC.L    MainMenuMName61
+    DC.L    0
+    DC.W    $0009
+    DC.L    0,0
+
+	ENDC
+	ENDC
     DC.B    0,0
     DC.L    0,0
     DC.W    0
@@ -3103,6 +3210,10 @@ MainMenuGL:
     asl.l   #1,d1
     add.l   d1,a0
     move.w  (a0),d0
+	IFD	AMG_NOSPRROW
+	jsr	bm_skip			; the big menu has no SPR Refresh row (AmgMenu.asm)
+	bne	MainMenuTL
+	ENDC
 	IFD	AMG_BIGMENU
 	jsr	bm_chpre		; the Scanline style: a chooser, GadTools makes its label only
 	ENDC
@@ -3151,6 +3262,9 @@ MainMenuDN:
     move.l  VisualInfo,a1
     lea.l   MTags1,a2
     jsr     LayoutMenusA(a6)
+	IFD	AMG_RTGMODE
+	jsr	AmgModeSubPos		; the Display submenus right of their items (AmgRtgMode.asm)
+	ENDC
     move.l  Scr,MainMenuSC+4
     moveq   #0,d0
     move.w  MainMenuLeft,d0
@@ -3169,6 +3283,9 @@ MainMenuDN:
     move.l  d0,MainMenuWnd
     tst.l   d0
     beq     MainMenuWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l   MainMenuWnd,a0
     move.l   MainMenuMenus,a1
     jsr      SetMenuStrip(a6)
@@ -3216,6 +3333,9 @@ MainMenuNMenu:
     beq     MainMenuNWnd
 	IFD	AMG_BIGMENU
 	jsr	bm_chrem		; the chooser out first
+	ENDC
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
 	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,MainMenuWnd
@@ -3420,6 +3540,9 @@ HelpPageDN:
     move.l  d0,HelpPageWnd
     tst.l   d0
     beq     HelpPageWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  HelpPageWnd,a0
     suba.l  a1,a1
@@ -3445,6 +3568,9 @@ CloseHelpPageWindow:
     move.l  HelpPageWnd,a0
     cmpa.l  #0,a0
     beq     HelpPageNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,HelpPageWnd
 HelpPageNWnd:
@@ -3591,6 +3717,9 @@ MC68020DN:
     move.l  d0,MC68020Wnd
     tst.l   d0
     beq     MC68020WError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  MC68020Wnd,a0
     suba.l  a1,a1
@@ -3616,6 +3745,9 @@ CloseMC68020Window:
     move.l  MC68020Wnd,a0
     cmpa.l  #0,a0
     beq     MC68020NWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,MC68020Wnd
 MC68020NWnd:
@@ -3762,6 +3894,9 @@ AskSaveBattDN:
     move.l  d0,AskSaveBattWnd
     tst.l   d0
     beq     AskSaveBattWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  AskSaveBattWnd,a0
     suba.l  a1,a1
@@ -3787,6 +3922,9 @@ CloseAskSaveBattWindow:
     move.l  AskSaveBattWnd,a0
     cmpa.l  #0,a0
     beq     AskSaveBattNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,AskSaveBattWnd
 AskSaveBattNWnd:
@@ -3933,6 +4071,9 @@ QuitDN:
     move.l  d0,QuitWnd
     tst.l   d0
     beq     QuitWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  QuitWnd,a0
     suba.l  a1,a1
@@ -3958,6 +4099,9 @@ CloseQuitWindow:
     move.l  QuitWnd,a0
     cmpa.l  #0,a0
     beq     QuitNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,QuitWnd
 QuitNWnd:
@@ -4140,6 +4284,9 @@ CheatDN:
     move.l  d0,CheatWnd
     tst.l   d0
     beq     CheatWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  CheatWnd,a0
     suba.l  a1,a1
@@ -4165,6 +4312,9 @@ CloseCheatWindow:
     move.l  CheatWnd,a0
     cmpa.l  #0,a0
     beq     CheatNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,CheatWnd
 CheatNWnd:
@@ -4311,6 +4461,9 @@ ImpErrorDN:
     move.l  d0,ImpErrorWnd
     tst.l   d0
     beq     ImpErrorWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  ImpErrorWnd,a0
     suba.l  a1,a1
@@ -4336,6 +4489,9 @@ CloseImpErrorWindow:
     move.l  ImpErrorWnd,a0
     cmpa.l  #0,a0
     beq     ImpErrorNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,ImpErrorWnd
 ImpErrorNWnd:
@@ -4482,6 +4638,9 @@ AboutDN:
     move.l  d0,AboutWnd
     tst.l   d0
     beq     AboutWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  AboutWnd,a0
     suba.l  a1,a1
@@ -4507,6 +4666,9 @@ CloseAboutWindow:
     move.l  AboutWnd,a0
     cmpa.l  #0,a0
     beq     AboutNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,AboutWnd
 AboutNWnd:
@@ -4671,6 +4833,9 @@ PrefsDN:
     move.l  d0,PrefsWnd
     tst.l   d0
     beq     PrefsWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  PrefsWnd,a0
     suba.l  a1,a1
@@ -4696,6 +4861,9 @@ ClosePrefsWindow:
     move.l  PrefsWnd,a0
     cmpa.l  #0,a0
     beq     PrefsNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,PrefsWnd
 PrefsNWnd:
@@ -4842,6 +5010,9 @@ ClearDN:
     move.l  d0,ClearWnd
     tst.l   d0
     beq     ClearWError
+	IFD	AMG_BIGGADS
+	jsr	bm_tbadd		; D0 = the window: its big title bar gadgets (AmgMenu.asm)
+	ENDC
     move.l  _GadToolsBase,a6
     move.l  ClearWnd,a0
     suba.l  a1,a1
@@ -4867,6 +5038,9 @@ CloseClearWindow:
     move.l  ClearWnd,a0
     cmpa.l  #0,a0
     beq     ClearNWnd
+	IFD	AMG_BIGGADS
+	jsr	bm_tbrem		; A0 = the window: its big title bar gadgets out and freed
+	ENDC
     jsr     CloseWindow(a6)
     move.l  #0,ClearWnd
 ClearNWnd:

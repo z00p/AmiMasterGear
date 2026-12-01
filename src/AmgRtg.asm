@@ -96,9 +96,15 @@ AmgRtgOpen:
 	JSR	-552(A6)
 	MOVE.L	D0,AmgRtgP96
 	BEQ	.fail
+	IFD	AMG_RTGMODE
+.find:
+	ENDC
 	BSR	AmgRtgFind		; D0 = ModeID, 0 = none
 	TST.L	D0
 	BEQ	.fail
+	IFD	AMG_RTGMODE
+	JSR	AmgModePlay		; the user's mode instead, when there is one (AmgRtgMode.asm)
+	ENDC
 	MOVE.L	D0,AmgRtgTagM+4
 	IFD	AMG_RTGDBUF
 	SF	AmgRtgDbl
@@ -129,7 +135,15 @@ AmgRtgOpen:
 	MOVE.L	AmgRtgInt,A6
 	JSR	-612(A6)		; OpenScreenTagList
 	MOVE.L	D0,AmgRtgScr
+	IFD	AMG_RTGMODE
+	BNE.S	.scrok
+	JSR	AmgModeOpenFail		; the chosen mode did not open: the automatic one
+	BNE	.find
+	BRA	.fail
+.scrok:
+	ELSE
 	BEQ	.fail
+	ENDC
 	IFD	AMG_RTGDBUF
 .opened:
 	ENDC
@@ -199,6 +213,11 @@ AmgRtgOpen:
 	CLR.L	AmgSyncCnt
 	ENDC
 	ST	AmgRtgOn
+	IFD	AMG_RTGMODE
+	IFD	AUTOTEST
+	JSR	AmgModeReport		; test builds: "@M" the mode opened
+	ENDC
+	ENDC
 	BRA.S	.x
 .fail:	BSR	AmgRtgShut		; no RTG: the AGA picture
 .x:	MOVEM.L	(SP)+,D0-D7/A0-A6
@@ -211,6 +230,9 @@ AmgRtgClose:
 	BSR	AmgSyncWrite		; the play's sync log to PROGDIR:
 	ENDC
 	BSR	AmgRtgShut
+	IFD	AMG_RTGMODE
+	JSR	AmgModeTell		; a chosen mode that did not open: the menu says so
+	ENDC
 	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
 
@@ -542,6 +564,9 @@ AmgRtgLuts:
 	ADDQ.W	#1,D3
 	CMP.W	#4096,D3
 	BNE.S	.gg
+	IFD	AMG_RTGTMS
+	JSR	AmgRtgTmsLuts		; and the 16 TMS colours
+	ENDC
 	RTS
 
 ; ---- the tile decoder, once: four tables (planes 0-3) of 256 x 8 bytes, the 8 pixels of a
@@ -824,7 +849,13 @@ AmgRtgLine:
 	LEA	VDPRegs,A6
 	BSR	AmgRtgPal		; the 32 colours as they are now
 	BTST	#2,(A6)			; M4: Mode 4
+	IFD	AMG_RTGTMS
+	BNE.S	AmgRtgLineM4
+	JMP	AmgRtgTms		; TMS9918 modes: AmgRtgTms.asm
+AmgRtgLineM4:
+	ELSE
 	BEQ	.black			; TMS9918 modes: not drawn yet
+	ENDC
 	BTST	#6,1(A6)		; display on?
 	BEQ	.blank
 	BSR	AmgRtgBg
@@ -2588,6 +2619,12 @@ AmgSyncHdr:	DS.B	64
 AmgSyncBuf:	DS.B	AMGS_N*8
 	ENDC
 
+	IFD	AMG_RTGTMS
+	INCLUDE	"AmgRtgTms.asm"		; 2.1: the TMS9918 modes on RTG
+	ENDC
 	IFD	AMG_RTGCFG
 	INCLUDE	"AmgRtgCfg.asm"		; the options: AmiMasterGear.config and ToolTypes
+	IFD	AMG_RTGMODE
+	INCLUDE	"AmgRtgMode.asm"		; 2.1: the play mode choice (RTGMODE=, Pick mode...)
+	ENDC
 	ENDC

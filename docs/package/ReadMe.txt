@@ -9,9 +9,13 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 28 November 2026. New in 2.0: the RTG program, which
-shows the game on a Picasso96 screen (PiStorm), with a big 1080p menu,
-scanlines and double buffering. The AGA program plays as 1.3 did.
+Version @VERSION@, 1 December 2026. New in 2.1, the RTG program: a
+choice of screen mode for the game, the TMS9918 picture modes (Black
+Sea Treasure Hunters), a Display menu and a tidier big menu. In both
+programs the menu's submenu ticks and the Game Gear / Master System
+selector are fixed. 2.0 brought the RTG program, which shows the game
+on a Picasso96 screen (PiStorm), with a big 1080p menu, scanlines and
+double buffering.
 
 Two programs, one drawer:
 
@@ -21,8 +25,11 @@ Two programs, one drawer:
          class machines with Picasso96 (see "The RTG program").
 
 Upgrading from 1.x: the old program is called AmiMasterGear. Unpacking
-2.0 over it leaves it in the drawer; delete it (and its icon) or keep
-it. Shell scripts that start AmiMasterGear need the new names.
+@VERSION@ over it leaves it in the drawer; delete it (and its icon) or
+keep it. Shell scripts that start AmiMasterGear need the new names.
+Upgrading from 2.0: unpacking over it can replace AmiMasterGear.config
+with the sample (Scanlines Off); keep a copy of yours first. A 2.0
+config works as it is (no RtgMode line: Automatic).
 
 While a game runs, AmiMasterGear takes over the machine (both programs).
 Esc goes back to the menu.
@@ -168,17 +175,26 @@ The menu
 From version 0.8, unchanged: the Screen, GFX Refresh and SPR Refresh
 choices (frame skip), Speed, V.Lines, Country Code, Black Border, the
 cheat mode (Do Poke and Find Poke), Save Graphics, and XPK packing for
-saves. Realtime Palette Refresh (Options, Video Emulation) is on by
-default in @VERSION@: games that change colours partway down the screen
-show it (the GG Aleste II title). Sprites Priorities (Options, Video
-Emulation) is on by default from 1.2: where sprites overlap, the one the
-console shows wins, so the cars and boats in Micro Machines have their
-colours. Turning it off draws a little faster but mixes the colours of
-overlapping sprites. Background Priorities (same menu) is on by default
-from 1.2 too: background marked "in front" covers the sprites, as on the
-console (Defenders of Oasis' dialogue boxes). Upgrading: prefs saved by
-0.8 or 1.1 get both options switched on when loaded (the rest is kept);
-Save Prefs keeps them. Prefs saved by 1.2 keep your choice.
+saves. In the RTG program Black Border, Show fps., Video Emulation and
+Screen mode on exit are in the Display menu, and the big menu leaves
+out SPR Refresh (see "The RTG program"). Realtime Palette Refresh
+(Options, Video Emulation) is on by default in @VERSION@: games that
+change colours partway down the screen show it (the GG Aleste II
+title). Sprites Priorities (Options, Video Emulation) is on by default
+from 1.2: where sprites overlap, the one the console shows wins, so the
+cars and boats in Micro Machines have their colours. Turning it off
+draws a little faster but mixes the colours of overlapping sprites.
+Background Priorities (same menu) is on by default from 1.2 too:
+background marked "in front" covers the sprites, as on the console
+(Defenders of Oasis' dialogue boxes). Upgrading: prefs saved by 0.8 or
+1.1 get both options switched on when loaded (the rest is kept); Save
+Prefs keeps them. Prefs saved by 1.2 keep your choice.
+
+From 2.1: the ticks in Screen mode on exit and Country Code show the
+choice picked (since 0.8 they landed one item early and piled up). The
+Game Gear / Master System selector starts at the choice saved with Save
+Prefs (0.8 always started it at Game Gear); Insert still sets it from
+the file's extension.
 
 
 The RTG program
@@ -194,9 +210,26 @@ The menu: 1920x1080 when the graphics board has that mode, else
 1280x720: Juan's menu drawn large, in a pixel font, with the logo and
 the pad pictures redrawn. Without either mode it opens at 640x270 or
 640x256 ("Menu = Classic" in the config asks for that one). The big
-menu has two more controls in Screen Options: Scanlines (Off / On) and
-Style. Changing them writes AmiMasterGear.config at once; Save Prefs
-works as before for everything else.
+menu's Screen Options has Screen, GFX Refresh, Scanlines (Off / On) and
+Style. SPR Refresh is not shown there: its setting is kept in the prefs
+and the classic menu shows it. Cartridge's fourth row, System, is the
+Game Gear / Master System choice. Changing Scanlines or Style writes
+AmiMasterGear.config at once; Save Prefs works as before for everything
+else.
+
+The Display menu (big and classic menu): RTG mode, then Black Border
+(Amiga-B), Show fps., Video Emulation and Screen mode on exit.
+
+RTG mode: Display > RTG mode > Pick mode... opens the screen mode
+requester with the modes the program can use (16-bit, at least
+256x224); Automatic goes back to the Screen setting. The choice goes
+into AmiMasterGear.config at once (RtgMode) and is used from the next
+Power ON. The picture goes in the middle of the mode at the largest
+whole-number scale that fits. A mode the board no longer has is passed
+over; a mode that won't open gives Automatic for the rest of the run,
+and the menu's title says so. The menu keeps its own size. If the
+config can't be written (write-protected, locked, or over 16 KB) a
+message says so.
 
 The display's refresh rate: on a PiStorm the HDMI output mode (50 or
 60 Hz) is set at boot in Emu68's config.txt, not by the program. A
@@ -211,6 +244,7 @@ as ToolTypes in the RTG icon, which win over the file for that icon.
 
   Config line        ToolType        Values (default first)
   Screen             RTGSCREEN=      Sharp, Bigger
+  RtgMode            RTGMODE=        Auto, <width>x<height>, $<ModeID>
   Scanlines          SCANLINES=      Off, On
   ScanlineStyle      SCANLINESTYLE=  50, 25, 75, blendlight, blend,
                                      blendstrong
@@ -269,6 +303,11 @@ Micro Machines NTSC and PAL with Buffering = Double (no tearing), Sonic
 with Scanlines On, Hard 50%, the big menu, and the scanline settings
 kept in the config. At 1080p50: the frame timing logged with Single
 and with Double (Micro Machines).
+2.1, RTG, same machine at 1080p60: Black Sea Treasure Hunters in the
+TMS modes and in a mode picked with Pick mode..., the Display menu and
+its ticks, the big menu, Silver Valley (.sms), GG Aleste 3 (.gg),
+Scanlines and Style kept across a restart, the System choice kept by
+Save Prefs, Sonic. AGA: the 2.1 titles and About.
 
 
 Known differences
@@ -283,15 +322,13 @@ Known differences
 - RTG, Buffering = Double with the display at 50 Hz: about 4% of frames
   miss the display's blank and show a frame late, a small judder. At
   60 Hz it is clean. Workaround: Buffering = Single, or 60 Hz output.
-- RTG: the TMS9918 picture modes (Black Sea Treasure Hunters) are not
-  drawn yet and show black. The AGA program draws them.
 
 
 Credits
 -------
 - Juan Antonio Gomez Galvez: AmiMasterGear, the program and emulation.
 - z00p: the community version @VERSION@, the RTG program and big menu
-  (pixel font and menu kit).
+  (pixel font, menu kit and RTG mode kit).
 - Multivac: icons and graphics in Juan's original.
 - Afrotechmods / FAmiga: the CD32 pad read.
 - Juan's thanks: Zener and Sandman.
@@ -303,8 +340,8 @@ Licence
 -------
 AmiMasterGear is freeware by Juan Antonio Gomez Galvez. Version
 @VERSION@, by z00p, is a community update, made and published with his
-permission. The CD32 pad read and the menu kit are under the MIT
-licence (NOTICE.txt).
+permission. The CD32 pad read, the menu kit and the RTG mode kit are
+under the MIT licence (NOTICE.txt).
 It comes with no warranty.
 
 Sega Master System and Game Gear are trademarks of Sega. This project

@@ -341,8 +341,14 @@ AmgSTitle:	AMGBUILD
 	DC.B	".  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
 AmgScrTitle:	AMGBUILD
 	DC.B	" Screen.",0
-AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.0 in the RTG builds
+AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
+	ELSE
+	IFD	AMG_V21			; the 2.1 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 2.1",0
+AmgSTitle:	DC.B	"AmiMasterGear 2.1.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 2.1",0
+AmgScrTitle:	DC.B	"AmiMasterGear 2.1 Screen.",0
 	ELSE
 	IFD	AMG_V20			; the 2.0 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 2.0",0
@@ -370,10 +376,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V21
+AmgAb0:		DC.B	"AmiMasterGear 2.1",0
 	ELSE
 	IFD	AMG_V20
 AmgAb0:		DC.B	"AmiMasterGear 2.0",0
@@ -389,7 +399,12 @@ AmgAb0:		DC.B	"AmiMasterGear 1.1",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
+	IFD	AMG_V21
+AmgAb1:		DC.B	"(December 2026)",0
+	ELSE
 AmgAb1:		DC.B	"(November 2026)",0
+	ENDC
 AmgAb2:		DC.B	"Program and emulation:",0
 AmgAb3:		DC.B	"Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
 	CNOP	0,4

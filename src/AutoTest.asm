@@ -75,6 +75,26 @@ AutoError:
 	BSR	AutoPuts
 	RTS
 
+	IFD	AMG_ERRSHOW
+; test (with AUTOHELP; ImpError's hook, AmiMasterGear_Menu.asm): "@ERR <text>" as AutoError, then
+; Juan's error window opened with the text as ImpError does, grabbed (90, 91, ...) and closed
+; without waiting for Continue. A0 = the text. All registers kept.
+AutoErrShow:
+	MOVEM.L	D0-D7/A0-A6,-(SP)
+	MOVE.L	A0,ImpErrorText0+$C	; (before AutoError, which leaves A0 on its newline)
+	BSR	AutoError
+	MOVEM.L	MCeros,D0-D7/A0-A6
+	JSR	OpenImpErrorWindow
+	MOVE.L	AutoErrN,D0
+	ADDQ.L	#1,AutoErrN
+	ADD.L	#90,D0
+	JSR	AutoGrab
+	JSR	CloseImpErrorWindow
+	MOVEM.L	(SP)+,D0-D7/A0-A6
+	RTS
+AutoErrN:	DC.L	0
+	ENDC
+
 ; After each emulated frame. The caller has saved the registers.
 AutoFrame:
 	ADDQ.L	#1,AutoFrames
@@ -112,6 +132,19 @@ AutoFrame:
 .nostart:
 	BSET	#7,KeyX+2(A0)		; released again: a press is an edge, as Enter gives
 .startok:
+	ENDC
+	IFD	AUTOTMS
+	MOVE.L	D0,D2			; Game Gear Start at 1000-1005 and 1240-1245
+	SUB.L	#1000,D2
+	CMP.L	#6,D2
+	BCS.S	.tstart
+	SUB.L	#240,D2
+	CMP.L	#6,D2
+	BCC.S	.tnost
+.tstart:	BCLR	#7,KeyX+2(A0)
+	BRA.S	.tstok
+.tnost:	BSET	#7,KeyX+2(A0)
+.tstok:
 	ENDC
 	ENDC
 	MOVE.L	AutoNext,A0
@@ -340,10 +373,36 @@ AutoGrab:
 	BEQ.S	.hold
 	MOVE.W	#$0800,$09C(A6)
 	IFD	AMG_BIGTEST
+	IFND	AMG_LAYTEST		; (AMG_LAYTEST uses AMG_BIGTEST's mouse only)
 	CMP.L	#1,(SP)			; after the menu's grab: the big menu's Scanlines picked (AmgMenu.asm)
 	BNE.S	.nb
+	IFD	AMG_MENUTEST
+	IFD	AMG_CFGTEST
+	JSR	bm_cfgtest		; or the config and prefs writes (AmgMenu.asm)
+	ELSE
+	IFD	AMG_TICKTEST
+	JSR	bm_ticktest		; or the submenu ticks (AmgMenu.asm)
+	ELSE
+	JSR	bm_menutest		; or the Display menu and the prefs (AmgMenu.asm)
+	ENDC
+	ENDC
+	ELSE
 	JSR	bm_autotest
+	ENDC
 .nb:
+	ENDC
+	ENDC
+	IFD	AMG_LAYTEST
+	CMP.L	#1,(SP)			; at the menu's grab: a cartridge in, the menu again (AmgMenu.asm)
+	BNE.S	.nl
+	JSR	bm_laytest
+.nl:
+	ENDC
+	IFD	AMG_TBTEST
+	CMP.L	#2,(SP)			; at the help page's grab: its title bar gadgets clicked (AmgMenu.asm)
+	BNE.S	.nt
+	JSR	bm_tbtest
+.nt:
 	ENDC
 	MOVEM.L	(SP)+,D0-D2/A0-A1/A6
 	RTS
@@ -631,6 +690,11 @@ AutoStops:	DC.L	150,300,450,600,750,900,1050,1200,1350,1500,1650,1800,1950,2100,
 	IFD	AUTODEL
 AutoStops:	DC.L	200,400,600,800,1000,1200,0
 	ELSE
+	IFD	AUTOTMS
+; TMS9918 modes (Black Sea Treasure Hunters, GG): the start-up menu, then button 1 and Start
+; presses (AUTOPAD's plan below) towards the title and the game
+AutoStops:	DC.L	300,560,800,1040,1280,1520,0
+	ELSE
 	IFD	AUTOEARLY
 AutoStops:	DC.L	1,2,3,4,8,12,14,16,20,40,80,160,300,0	; start-up traces
 	ELSE
@@ -642,9 +706,13 @@ AutoStops:	DC.L	300,600,1200,1800,0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 	ENDC				; (AUTOOPT)
 	IFD	AUTOPAD
 ; from, to (frames), bits of port $DC pressed: bit 4 button 1, bit 5 button 2
+	IFD	AUTOTMS
+AutoPadPlan:	DC.L	400,405,$10, 640,645,$10, 880,885,$10, 1120,1125,$10, 1360,1365,$10, 0
+	ELSE
 	IFD	AUTOOASIS
 AutoPadPlan:	DC.L	4800,4805,$20, 4900,4905,$20, 5000,5120,$04, 5130,5135,$20, 5250,5255,$20
 		DC.L	5350,5355,$20, 0
@@ -673,6 +741,7 @@ AutoPadPlan:
 	ENDC
 	ELSE
 AutoPadPlan:	DC.L	320,330,$20, 700,710,$10, 0
+	ENDC
 	ENDC
 	ENDC
 	ENDC

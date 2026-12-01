@@ -28,7 +28,11 @@
 	FAIL	"AMG_RTGCFG needs AMG_RTG"
 	ENDC
 
+	IFD	AMG_CFGBIG
+AMGC_TXTSZ	= 16384		; the config read, at most (less one): as the menu's writer (AmgMenu.asm BM_BUFSZ)
+	ELSE
 AMGC_TXTSZ	= 4096		; the config read, at most
+	ENDC
 
 	SECTION	AmgRtgCfgCode,CODE
 
@@ -118,12 +122,20 @@ AmgCfgRead:
 	BSR	AmgCfgSet
 .tn:	LEA	20(A3),A3
 	BRA.S	.tk
-.fr:	MOVE.L	D6,A0
+.fr:
+	IFD	AMG_RTGMODE
+	JSR	AmgModeTT		; RTGMODE= (AmgRtgMode.asm)
+	ENDC
+	MOVE.L	D6,A0
 	JSR	-90(A6)			; FreeDiskObject
 .cl:	MOVE.L	A6,A1
 	MOVE.L	4.W,A6
 	JSR	-414(A6)		; CloseLibrary
-.x:	MOVEM.L	(SP)+,D0-D7/A0-A6
+.x:
+	IFD	AMG_RTGMODE
+	JSR	AmgModeInit		; the play mode: the word, the saved one, automatic
+	ENDC
+	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
 
 ; D0.L = the value's place in the list of option A3 (AmgCfgTab) -> its byte set. With a map (the
