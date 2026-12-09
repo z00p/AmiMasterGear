@@ -8,12 +8,41 @@
 #                                        (1.3 + the RTG switches + AMG_V20, release titles)
 #   sh build.sh rel21                    the 2.1 programs: build/rel21/AGA (2.0's + AGA21, 2.1 texts) and
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
+#   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
+#                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
 #   sh build.sh aga21                    the AGA program with the 2.1 fixes that apply to it (2.0 + AGA21):
 #                                        build/aga21/AmiMasterGear (its titles still say 2.0)
+#   sh build.sh aga22                    the AGA 2.2 test program: 2.1's AGA + REL22, the build in the titles
+#                                        (as rtg's): build/aga22/AmiMasterGear
 #   sh build.sh rtg                      the RTG test program (1.3 + AMG_RTG, src/AmgRtg.asm; half-1080 game mode, the menu on RTG, AmiMasterGear.config screen options, the build in the titles): build/rtg/AmiMasterGear
 #                                        with the big 1080p menu (AMG_BIGMENU, src/AmgMenu.asm)
 #   VASMDEFS="-DSWITCH=1" sh build.sh    extra assembler switches (with rel too)
 #   VASM=path/to/vasmm68k_mot sh build.sh  another assembler (tested: vasm 2.0f)
+#   HP22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Header Pick test program again (no frame timing; the
+#                                        saved build/buildinfo.i of that build: no new build number)
+#   FT22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program again (110/111: no PALTEMP)
+#   PT22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program with PALTEMP again (112/113:
+#                                        no VLCYCLE)
+#   VL22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program with VLCYCLE again (114/115:
+#                                        no SPREAD)
+#   SF22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program with SPREAD again (116/117:
+#                                        no RDAHEAD)
+#   AL22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program with RDAHEAD again (118/119:
+#                                        no AGALINE)
+#   BT22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program with AGALINE again (120/121:
+#                                        no AGAR6, RTGHSL)
+#   BA22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Frame Timing test program with AGAR6 + RTGHSL again (122/123:
+#                                        no RTGR6)
+#   SC22=1 BUILDINFO=file sh build.sh rtg  ... with RTGR6 again (RTG 124 / AGA 123: no AGABLANK)
+#   FZ22=1 BUILDINFO=file sh build.sh rtg  ... with AGABLANK again (RTG 124 / AGA 128: no FZNFLAGS)
+#   LC22=1 BUILDINFO=file sh build.sh rtg  ... with FZNFLAGS again (no AGALCOL)
+#   FA22=1 BUILDINFO=file sh build.sh rtg  ... with AGALCOL again (no FZNADDR)
+#   BB22=1 BUILDINFO=file sh build.sh rtg  ... with FZNADDR again (RTG 129 / AGA 130: no GGBORDER,
+#                                        BBOFF, STATES)
+#   SV22=1 BUILDINFO=file sh build.sh rtg  ... with GGBORDER and BBOFF again (no STATES)
+#   BD22=1 BUILDINFO=file sh build.sh rtg  ... with STATES again (RTG 131 / AGA 132: no RTGBORDER,
+#                                        AGABDLINE, BBONCE, STFIRST, BATDRW)
+#   NV22=1 BUILDINFO=file sh build.sh rtg  ... with all five again (RTG 133 / AGA 134: no NOISEVISIT)
 # Without VASM: tools/vasmm68k_mot.exe, else vasmm68k_mot on the PATH.
 cd "$(dirname "$0")" && mkdir -p build || exit 1
 root=$(pwd)
@@ -34,7 +63,101 @@ RTG="RTG RTGHALF RTGMENU BIGMENU RTGCFG RTGDBUF RTGSCAN DBUFDEF"
 RTG21="BIGGADS RTGMODE RTGTMS NOSPRROW BIGCOMPACT DISPMENU TICKFIX BIGLAYOUT MODEROW CFGBIG SYSROW COLONS V21"
 # 2.1's fixes in Juan's code that the AGA program shares (sh build.sh aga21; not in rel20)
 AGA21="TICKFIX SYSROW"
+# 2.2 adds these to both programs: HDRPICK and PALLIST (src/AmgHdr.asm, hooks in Juan's Insert / prefs /
+# Cartridges menu); VBLONCE and FRAME, the frame timing (src/AmgFrame.asm, hooks in Juan's line loop,
+# V counter, VDP registers 0/1, EI, V.Lines gadget and prefs):
+# sh build.sh rtg and aga22 (rel21 stays the 2.1 programs). HP22=1 leaves the frame timing out: the
+# 2.2 Header Pick test programs, byte for byte with BUILDINFO=<their saved build/buildinfo.i>.
+# PALTEMP (src/AmgHdr.asm, hooks in Juan's SavePrefs and the Screen gadget): the 50 Hz list's PAL
+# is temporary, Save Prefs keeps the user's own Screen. FT22=1 leaves it out: the 2.2 Frame Timing
+# test programs (110/111) again
+# VLCYCLE (src/AmgFrame.asm, the GadToolsBox gadget, hooks in Juan's ActuPrefs and the big menu's
+# layout check): V.Lines is a cycle gadget, Auto / 289. PT22=1 (and FT22=1, HP22=1) leave it out:
+# the Frame Timing test programs with PALTEMP (112/113) again
+# SPREAD (src/AmgStack.asm, hooks in Juan's stack handlers, LD SP, Continue / Power ON, the interrupt
+# entry and the mapper writes): the Z80 stack through the read pages, pushes into ROM lost (BTTF
+# III's horse). VL22=1 (and PT22=1, FT22=1, HP22=1) leave it out: the V.Lines cycle test programs
+# (114/115) again
+# RDAHEAD (src/AmgRdAhead.asm, the port tables and $BE's handler switches in Juan's OUTBF, Power
+# ON and Frozen): the VDP's read-ahead buffer (Wolfchild GG's title). SF22=1 (and VL22=1, PT22=1,
+# FT22=1, HP22=1) leave it out: the stack fix test programs (116/117) again
+# AGALINE (src/AmgAgaLine.asm, hooks in Juan's EscribeSpr, VDPRuts entry 5, EsContinue and Amg10's
+# AmgM224Set; the AGA program only, the RTG program does not change): the AGA picture drawn after
+# the visible lines (Game Gear 168, Master System 192) and the sprites per register 5 segment
+# (Gunstar Heroes). AL22=1 (and SF22=1, VL22=1, PT22=1, FT22=1, HP22=1) leave it out: the read-ahead
+# test programs (118/119) again
+# AGAR6 (src/AmgAgaLine.asm, VDPRuts entry 6 in Juan's Main; the AGA program only): register 6
+# (sprite patterns) per segment too, from the line the console's pattern fetch takes it (BTTF III's
+# title). RTGHSL (src/AmgRtgHsl.asm, the VDP8 / VDPx set-up in Juan's Main, two sites in
+# AmgRtg.asm; the RTG program only): a line's horizontal scroll as at its start (BTTF III's horse).
+# BT22=1 (and AL22=1, SF22=1, VL22=1, PT22=1, FT22=1, HP22=1) leave both out: the AGA line test
+# programs (120/121) again
+# RTGR6 (needs RTGHSL; src/AmgRtgHsl.asm, VDPRuts entry 6 in Juan's Main, one site in AmgRtg.asm;
+# the RTG program only): the sprite pass's pattern base as the console fetches it (BTTF III's
+# title arrow, last two rows). BA22=1 (and BT22=1 and the rest) leave it out: 122/123 again
+# AGABLANK (needs AGALINE; src/AmgAgaBlank.asm, PonePaletaMS's LEA VPAL and VDPRuts entry 1 in
+# Juan's Main; the AGA program only): the picture's lines with the display off are the backdrop
+# colour, per line through the raster palette log (Sushi Nights GG's title). SC22=1 (and BA22=1
+# and the rest) leave it out: RTG 124 / AGA 123 again
+# FZNFLAGS (the owner, 7 Dec 2026: in 2.2; Juan's Menu, Load Frozen's DAA loop, same size, both
+# programs): Load Frozen puts each saved DAA byte back in its own entry of the flag tables (v0.8
+# writes the 256 bytes in a row over entries 0-64 of the four tables). FZ22=1 (and SC22=1 and the
+# rest) leave it out: RTG 124 / AGA 128 again
+# AGALCOL (needs AGALINE; src/AmgAgaLcol.asm, PoneSystem's start in Juan's Main; the AGA program
+# only): the Master System's masked left column and the border are the backdrop colour (BPLCON4
+# bitplane XOR: the picture in colours 32-63, COLOR00 the backdrop). LC22=1 (and FZ22=1 and the
+# rest) leave it out
+# FZNADDR (Juan's Menu, Load Frozen's Outs chunk, same size; src/AmgFznAddr.asm, both programs):
+# Load Frozen puts the VDP data pointer back at the saved address (v0.8 took it from UpdateTag's
+# tag list: VRAM $0000; Gunstar Heroes' sky after Load Frozen). FA22=1 (and LC22=1 and the rest)
+# leave it out
+# GGBORDER (needs AGALCOL; src/AmgAgaLcol.asm's Game Gear path, same size; the AGA program only):
+# the Game Gear's border black whatever Black Border (its LCD shows nothing outside the window;
+# v0.8 showed the palette's entry 0 there with Black Border off). BBOFF (Juan's Menu, DirPrefs
+# $09; both programs): Black Border off by default (the owner, 8 Dec 2026, accuracy: the Master
+# System's border and blanked column as the console's backdrop); a prefs file keeps its own.
+# BB22=1 (and FA22=1 and the rest) leave both out: RTG 129 / AGA 130 again
+# STATES (Juan's Menu and GadToolsBox strings at their old sizes, Insert's default name, prefs
+# $200; src/AmgStates.asm, AmgDrawers' hook; both programs): "Frozen" becomes "save state" (Load
+# State / Save State, .state files, the States drawer, an existing Frozen drawer still used).
+# SV22=1 (and BB22=1 and the rest) leave it out
+# RTGBORDER (src/AmgBorder2.asm, AmgRtgLine's start and the end of AmgRtgCopy / AmgRtgCopyS in
+# AmgRtg.asm, same size; the RTG program only): with Black Border off, the RTG screen round the
+# Master System picture is the backdrop colour, per line, written only where it changed.
+# AGABDLINE (needs AGALCOL; ActCopperLine's AcCoRutRGBfin in Juan's Main, same size; the AGA program
+# only): the border's COLOR00 follows the backdrop inside the picture (Space Harrier's horizon).
+# BBONCE (AmgFrame.asm's AmgFrmPrefsUp, same size; both): a prefs file without 2.2's marker loads
+# with Black Border off once. STFIRST (AmgStates.asm, same size; both): States first, then an
+# existing Frozen drawer. BATDRW (AmgDrawers' JSR in Amg10.asm; both): the Save VRAM requester's
+# drawer (prefs $300) as Juan's default "Battery", else PROGDIR:. BD22=1 (and SV22=1 and the rest)
+# leave all five out: RTG 131 / AGA 132 again
+# NOISEVISIT (src/AmgNoiseVisit.asm, InitPSG's AUD3 write in Juan's Main, same size; both): after a
+# menu visit (Continue, Power ON, Load Frozen) the Paula noise channel plays the game's own noise
+# again, not v0.8's Ruido sample (9 Dec 2026). NV22=1 (and BD22=1 and the rest) leave
+# it out: RTG 133 / AGA 134 again
+REL22="HDRPICK PALLIST"
+[ -z "$HP22" ] && REL22="$REL22 VBLONCE FRAME"
+[ -z "$HP22" ] && [ -z "$FT22" ] && REL22="$REL22 PALTEMP"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && REL22="$REL22 VLCYCLE"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && REL22="$REL22 SPREAD"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && REL22="$REL22 RDAHEAD"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && REL22="$REL22 AGALINE"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && REL22="$REL22 AGAR6 RTGHSL"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && REL22="$REL22 RTGR6"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && REL22="$REL22 AGABLANK"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && REL22="$REL22 FZNFLAGS"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && REL22="$REL22 AGALCOL"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && REL22="$REL22 FZNADDR"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && REL22="$REL22 GGBORDER BBOFF"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && [ -z "$SV22" ] && REL22="$REL22 STATES"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && [ -z "$SV22" ] && [ -z "$BD22" ] && REL22="$REL22 RTGBORDER AGABDLINE BBONCE STFIRST BATDRW"
+[ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && [ -z "$SV22" ] && [ -z "$BD22" ] && [ -z "$NV22" ] && REL22="$REL22 NOISEVISIT"
 # rel20 builds both 2.0 programs: AGA (the 1.3 program with the 2.0 texts) and RTG (no build info)
+if [ "$1" = aga22 ]; then
+  for s in $AGA21 V21 $REL22 BUILDINFO; do VASMDEFS="$VASMDEFS -DAMG_$s=1"; done
+  OUT=${OUT:-build/aga22/AmiMasterGear} VASMDEFS="$VASMDEFS" AGA22=1 sh "$0" rel
+  exit $?
+fi
 if [ "$1" = aga21 ]; then
   for s in $AGA21; do VASMDEFS="$VASMDEFS -DAMG_$s=1"; done
   OUT=${OUT:-build/aga21/AmiMasterGear} VASMDEFS="$VASMDEFS -DAMG_V20=1" sh "$0" rel
@@ -49,17 +172,26 @@ if [ "$1" = rel21 ]; then
   OUT=build/rel21/RTG sh "$0" rtgrel21
   exit $?
 fi
+# rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts
+if [ "$1" = rel22 ]; then
+  agadefs="$VASMDEFS"
+  for s in $AGA21 V21 $REL22 V22; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel22/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel22/RTG sh "$0" rtgrel22
+  exit $?
+fi
 if [ "$1" = rel20 ]; then
   OUT=build/rel20/AGA VASMDEFS="$VASMDEFS -DAMG_V20=1" sh "$0" rel || exit 1
   OUT=build/rel20/RTG VASMDEFS="$VASMDEFS -DAMG_V20=1" sh "$0" rtgrel
   exit $?
 fi
-if [ "$1" = rel ] || [ "$1" = rel12 ] || [ "$1" = rel11 ] || [ "$1" = rtg ] || [ "$1" = rtgrel ] || [ "$1" = rtgrel21 ]; then
+if [ "$1" = rel ] || [ "$1" = rel12 ] || [ "$1" = rel11 ] || [ "$1" = rtg ] || [ "$1" = rtgrel ] || [ "$1" = rtgrel21 ] || [ "$1" = rtgrel22 ]; then
   [ "$1" != rel11 ] && REL="$REL $REL12"
   [ "$1" = rel ] && REL="$REL $REL13"
-  [ "$1" = rtg ] && REL="$REL $REL13 $RTG $RTG21 BUILDINFO"
+  [ "$1" = rtg ] && REL="$REL $REL13 $RTG $RTG21 $REL22 BUILDINFO"
   [ "$1" = rtgrel ] && REL="$REL $REL13 $RTG"
   [ "$1" = rtgrel21 ] && REL="$REL $REL13 $RTG $RTG21"
+  [ "$1" = rtgrel22 ] && REL="$REL $REL13 $RTG $RTG21 $REL22 V22"
   for s in $REL; do VASMDEFS="$VASMDEFS -DAMG_$s=1"; done
   mkdir -p build/$1 "$(dirname "${OUT:-build/$1/x}")"
   OUT=${OUT:-build/$1/AmiMasterGear}
@@ -67,16 +199,21 @@ fi
 out=${OUT:-build/AmiMasterGear}
 # AMG_BUILDINFO: the build in the menu's titles (src/Amg10.asm), from build/buildinfo.i, as the other
 # emulators' test builds: "AmiMasterGear <AMG_VER> - <BUILDNAME> - test build <n> <dd.mm.yyyy hh:mm>",
-# e.g. BUILDNAME="Sync Log" sh build.sh rtg. <n> counts the rtg builds, shared by all worktrees
-# (<main checkout>/build/buildno). AMG_VER defaults to 2.1 on this branch (test build 69 was made
-# without AMG_VER=2.1 by hand and said 2.0).
-case "$1" in rtg) ver=${AMG_VER:-2.1}; name=${BUILDNAME:-RTG dev} ;; *) ver=${AMG_VER:-1.2}; name=${BUILDNAME:-dev} ;; esac
+# e.g. BUILDNAME="Sync Log" sh build.sh rtg. <n> counts the rtg and aga22 builds, shared by all
+# worktrees (<main checkout>/build/buildno). AMG_VER defaults to 2.2 on this branch (rtg, aga22).
+case "$1" in rtg) ver=${AMG_VER:-2.2}; name=${BUILDNAME:-RTG dev} ;; *) ver=${AMG_VER:-1.2}; name=${BUILDNAME:-dev} ;; esac
+[ -n "$AGA22" ] && ver=${AMG_VER:-2.2} && name=${BUILDNAME:-AGA dev}
 nf="$(cd "$(git rev-parse --git-common-dir 2>/dev/null || echo .git)/.." && pwd)/build/buildno"
 n=$(cat "$nf" 2>/dev/null || echo 0)
-if [ "$1" = rtg ]; then n=$((n + 1)); mkdir -p "$(dirname "$nf")"; echo $n > "$nf"; fi
+if [ -n "$BUILDINFO" ]; then
+  # an earlier test build again: its saved build/buildinfo.i (no new build number)
+  cp "$BUILDINFO" build/buildinfo.tmp && mv build/buildinfo.tmp build/buildinfo.i || exit 1
+else
+if [ "$1" = rtg ] || [ -n "$AGA22" ]; then n=$((n + 1)); mkdir -p "$(dirname "$nf")"; echo $n > "$nf"; fi
 printf 'AMGBUILD\tMACRO\n\tDC.B\t"AmiMasterGear %s - %s - test build %s %s"\n\tENDM\n' \
   "$ver" "$name" "$n" "$(date '+%d.%m.%Y %H:%M')" > build/buildinfo.i
 printf 'AMGVERS\tMACRO\n\tDC.B\t"AmiMasterGear %s"\n\tENDM\n' "$ver" >> build/buildinfo.i  # the credit and About boxes
+fi
 ( cd src && "$VASM" -devpac -nocase -m68020 -Fhunkexe -nosym -maxerrors=0 -I../build $VASMDEFS \
     -o "../$out" AmiMasterGear_Main.asm ) > build/build.log 2>&1
 rc=$?

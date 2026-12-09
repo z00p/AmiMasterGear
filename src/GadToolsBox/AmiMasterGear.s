@@ -296,7 +296,11 @@ MainMenuGTypes:
     DC.W    7
     DC.W    5
     DC.W    7
+	IFD	AMG_VLCYCLE
+    DC.W    7		; 2.2: V.Lines is a cycle gadget (Auto / 289)
+	ELSE
     DC.W    12
+	ENDC
 	IFD	AMG_BIGMENU
     DC.W    7
     DC.W    7
@@ -410,11 +414,19 @@ MainMenuNGads:
     DC.L    JoyPortText,0
     DC.W    GD_JoyPort
     DC.L    $0002,0,0
+	IFD	AMG_VLCYCLE
+    DC.W    AMGVL_SPX,143,AMGVL_SPW,13	; 2.2: room for the V.Lines cycle gadget
+	ELSE
     DC.W    202,143,73,13
+	ENDC
     DC.L    CPUspdText,0
     DC.W    GD_CPUspd
     DC.L    $0021,0,0
+	IFD	AMG_VLCYCLE
+    DC.W    AMGVL_X,143,AMGVL_W,13	; 2.2: Speed's row and height
+	ELSE
     DC.W    98,142,46,14
+	ENDC
     DC.L    VlinesText,0
     DC.W    GD_Vlines
     DC.L    $0021,0,0
@@ -610,8 +622,17 @@ MainMenuGTags:
     DC.L    $8008000E,CPUspdLabels
     DC.L    $8008000F,1
     DC.L    $00000000
+	IFD	AMG_VLCYCLE
+    DC.L    $8008000E,VlinesLabels	; 2.2: GTCY_Labels
+    DC.L    $8008000F,0		; GTCY_Active: Auto (AmgFramePon sets it from prefs)
+	ELSE
     DC.L    $8008002D,VlinesString
+	IFD	AMG_FRAME
+    DC.L    $8008002E,4		; 2.2: room for "Auto"
+	ELSE
     DC.L    $8008002E,3
+	ENDC
+	ENDC
     DC.L    $00000000
 	IFD	AMG_BIGMENU
     DC.L    $00000002,bm_scantags	; TAG_MORE
@@ -622,7 +643,11 @@ MainMenuGTags:
 
 
 VlinesString:
+	IFD	AMG_FRAME
+    DC.B    'Auto',0		; 2.2 (AmgFramePon sets it from prefs)
+	ELSE
     DC.B    '289',0
+	ENDC
     CNOP    0,2
 
 HelpPageGTags:
@@ -843,7 +868,11 @@ PrefsBatteryText:
     DC.B    'Battery',0
 
 PrefsFrozenText:
+    IFD AMG_STATES
+    DC.B    'States',0
+    ELSE
     DC.B    'Frozen',0
+    ENDC
 
 PrefsXPKText:
     DC.B    'Use XPK',0
@@ -855,7 +884,11 @@ BatteryStrText:
     DC.B    'Battery',0
 
 FrozenStrText:
+    IFD AMG_STATES
+    DC.B    'States',0
+    ELSE
     DC.B    'Frozen',0
+    ENDC
 
 CartridgesGetText:
     DC.B    'Get',0
@@ -928,6 +961,13 @@ CPUspdLabels:
     DC.L    CPUspdLab1
     DC.L    CPUspdLab2
     DC.L    0
+	IFD	AMG_VLCYCLE
+
+VlinesLabels:			; 2.2: Auto = the console's frame, 289 = v0.8's
+    DC.L    VlinesLab0
+    DC.L    VlinesLab1
+    DC.L    0
+	ENDC
 
 SprRefreshLab0:    DC.B    '1 Frame',0
 SprRefreshLab1:    DC.B    '2 Frames',0
@@ -972,6 +1012,13 @@ CPUspdLab1:    DC.B    'Fast',0
 CPUspdLab2:    DC.B    'Turbo',0
 
     CNOP    0,2
+	IFD	AMG_VLCYCLE
+
+VlinesLab0:    DC.B    'Auto',0
+VlinesLab1:    DC.B    '289',0
+
+    CNOP    0,2
+	ENDC
 
 PrefsPackerNodes0:
     DC.L    PrefsPackerList+4
@@ -2366,6 +2413,20 @@ MainMenuNewMenu30:
     DC.W    0
     DC.L    0,0
 
+	IFD	AMG_HDRPICK		; 2.2: Cartridges > Auto-Detect Settings (AmgHdr.asm)
+    DC.B    2,0
+    DC.L    $FFFFFFFF,0
+    DC.W    0
+    DC.L    0,0
+
+AmgPickNewMenu:
+    DC.B    2,0
+    DC.L    AmgPickMName
+    DC.L    0
+    DC.W    $0109
+    DC.L    0,0
+
+	ENDC
 MainMenuNewMenu31:
     DC.B    1,0
     DC.L    MainMenuMName31
@@ -2791,13 +2852,21 @@ MainMenuMComm22:
     DC.B    'E',0
 
 MainMenuMName24:
+    IFD AMG_STATES
+    DC.B    'Load State',0,0
+    ELSE
     DC.B    'Load Frozen',0
+    ENDC
 
 MainMenuMComm24:
     DC.B    'L',0
 
 MainMenuMName25:
+    IFD AMG_STATES
+    DC.B    'Save State',0,0
+    ELSE
     DC.B    'Save Frozen',0
+    ENDC
 
 MainMenuMComm25:
     DC.B    'S',0
@@ -2872,7 +2941,11 @@ MainMenuMName51:
     DC.B    'Select Packer...',0
 
 MainMenuMName53:
+    IFD AMG_STATES
+    DC.B    'Save states',0,0
+    ELSE
     DC.B    'Frozen games',0
+    ENDC
 
 MainMenuMName54:
     DC.B    'Battery-RAM',0

@@ -9,13 +9,16 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 1 December 2026. New in 2.1, the RTG program: a
-choice of screen mode for the game, the TMS9918 picture modes (Black
-Sea Treasure Hunters), a Display menu and a tidier big menu. In both
-programs the menu's submenu ticks and the Game Gear / Master System
-selector are fixed. 2.0 brought the RTG program, which shows the game
-on a Picasso96 screen (PiStorm), with a big 1080p menu, scanlines and
-double buffering.
+Version @VERSION@, 9 December 2026. New in 2.2, both programs: the
+console's own frame timing, the console and region taken from the
+cartridge, the Master System's border in the game's backdrop colour,
+save states (called frozen games before), and fixes for Back to the
+Future Part III, Wolfchild, Gunstar Heroes on AGA, Sushi Nights and
+the noise after a menu visit. 2.1 brought a choice of screen mode for
+the RTG program, the TMS9918 picture modes on RTG and a Display menu.
+2.0 brought the RTG program, which shows the game on a Picasso96
+screen (PiStorm), with a big 1080p menu, scanlines and double
+buffering.
 
 Two programs, one drawer:
 
@@ -27,9 +30,11 @@ Two programs, one drawer:
 Upgrading from 1.x: the old program is called AmiMasterGear. Unpacking
 @VERSION@ over it leaves it in the drawer; delete it (and its icon) or
 keep it. Shell scripts that start AmiMasterGear need the new names.
-Upgrading from 2.0: unpacking over it can replace AmiMasterGear.config
-with the sample (Scanlines Off); keep a copy of yours first. A 2.0
-config works as it is (no RtgMode line: Automatic).
+Upgrading from 2.0 or 2.1: unpacking over it can replace
+AmiMasterGear.config with the sample (Scanlines Off); keep a copy of
+yours first. A 2.0 or 2.1 config works as it is (no RtgMode line:
+Automatic), and so does a 2.1 prefs file (see "Save states" and the
+Black Border note in "The menu").
 
 While a game runs, AmiMasterGear takes over the machine (both programs).
 Esc goes back to the menu.
@@ -68,7 +73,7 @@ The drawer holds:
   Cartridges           the Insert requester opens here: put your .sms
                        and .gg files in it, or browse to them anywhere.
                        PadTest.sms and PadTest.gg are in it.
-  Frozen               Load Frozen and Save Frozen open here
+  States               Load State and Save State open here
   ReadMe.txt           this text (AmiMasterGear.guide is the same)
   CHANGES.txt          what changed from version 0.8
   NOTICE.txt           credits, licences and trademarks
@@ -162,12 +167,22 @@ battery RAM (Shining Force: The Sword of Hajya) keep both: their file is
 32 KB, other games' 16 KB.
 
 
-Frozen games
-------------
-Save Frozen (Cartridges menu) writes the whole state of the running
-game to a .Frozen file; Load Frozen brings it back. The requester opens
-in the Frozen drawer. If the file can't be written or read, the program
-now says so ("Frozen file not saved!" / "Frozen file not loaded!").
+Save states
+-----------
+Save State (Cartridges menu) writes the whole state of the running
+game to a .state file; Load State brings it back. Older versions
+called them frozen games: their .Frozen files load the same way.
+The requester opens in the States drawer (or in a Frozen drawer
+from an older version, if there is no States drawer). Until 2.2
+the requester opened in the AmiMasterGear drawer itself, so older
+saves are most likely there (Parent in the requester). If the
+file can't be written or read, the program says so ("Save state
+not saved!" / "Save state not loaded!").
+
+From 2.2, Load State puts the video chip's address back where it was
+saved (a state saved while a game was loading graphics wrote over the
+first tiles: Gunstar Heroes' sky) and restores the Z80's flag tables
+correctly (0.8 could leave later arithmetic wrong until you quit).
 
 
 The menu
@@ -195,6 +210,72 @@ choice picked (since 0.8 they landed one item early and piled up). The
 Game Gear / Master System selector starts at the choice saved with Save
 Prefs (0.8 always started it at Game Gear); Insert still sets it from
 the file's extension.
+
+From 2.2: V.Lines is Auto by default, and the Z80 gets the console's
+real frame: 262 lines at 60 Hz and 313 at 50 Hz, 228 cycles a line,
+one frame interrupt a frame and the console's V counter. Screen picks
+the console: Screen PAL is the 50 Hz Master System, Screen NTSC the
+60 Hz one. The Game Gear is always the 60 Hz console (there was no
+50 Hz Game Gear). Games that time themselves against the frame now run
+as on the console (Back to the Future Part III needs the 50 Hz console
+and locks up on the 60 Hz one, as on a real NTSC machine). Insert sets
+Screen PAL for it when Cartridges > Auto-Detect Settings is ticked;
+that PAL is the game's, not yours: Save Prefs keeps your own Screen,
+and the next cartridge you Insert gets it back. A Screen you pick by
+hand stays yours. V.Lines is a selector like Speed beside it: Auto,
+or 289 for the 0.8 frame (289 lines' worth of Z80 time at 215 cycles a
+line, as 2.1). It takes effect at Power ON and Continue, and Save Prefs
+keeps it. Prefs saved by earlier versions (V.Lines 289) load as Auto.
+Speed Fast stays outside the console's frame: when the Amiga falls
+behind it gives the Z80 extra lines the console does not have.
+
+Also from 2.2: the Z80's stack is read through the cartridge's banks
+like any other memory, and a push onto ROM is lost, as on the console.
+Back to the Future Part III: the horse shows (0.8 read the stack from
+the wrong memory when a game pointed it into ROM).
+
+Also from 2.2: the video chip's read-ahead buffer, as on the console.
+Setting the VDP up to read video memory fetches the first byte at once
+and moves the address on; reads return the buffered byte, and writes
+fill the buffer too. Wolfchild (Game Gear): the title logo shows (0.8
+wrote it one byte out of place, red and white blobs).
+
+Also from 2.2, the AGA program: the picture is taken where the
+console's visible lines end (line 168 on the Game Gear, 192 on the
+Master System) instead of line 193, and a game that moves the sprite
+table in the middle of the picture gets each part of the screen drawn
+from its own table, as on the console. Gunstar Heroes: right on AGA
+screens (0.8 mixed in the next frame's sprites, dropped the player
+and garbled the status bar and the weapon icons). RTG already drew
+every line as the console does.
+
+Also from 2.2, the AGA program: lines the game draws with its display
+switched off show the backdrop colour, as on RTG (Sushi Nights: no
+half-built title).
+
+Also from 2.2: Cartridges > Auto-Detect Settings (ticked by default,
+kept by Save Prefs). At Insert the console and Country Code come from
+the cartridge: Black Sea Treasure Hunters (.gg) runs as the Master
+System game it is, Sukeban Deka II as Japanese. Untick it to choose
+them yourself.
+
+Also from 2.2: Black Border (Display menu, Amiga-B) is off by default.
+On a Master System the border round the picture, and the column some
+games blank at the left edge, are the game's backdrop colour, as on a
+TV, line by line, on both the AGA and the RTG screen (Space Harrier's
+border turns green at the horizon). Tick it for a black border. A
+prefs file saved by an older version loads with Black Border off
+once; Save Prefs keeps your choice from then on. The Game Gear is
+always black round its window (its screen shows nothing outside it).
+
+Also from 2.2: after a visit to the menu (Esc and Continue, a new
+Power ON or Load State) the noise channel plays the game's own noise
+again. 2.0 and 2.1 played a duller, louder hiss until the game changed
+its noise type (Out Run's engine and skids).
+
+Also from 2.2: Project > Save Graphics' requester opens in a Battery
+drawer next to the program if you make one, else next to the program.
+Battery saves (.sav) are not affected: they stay next to the cartridge.
 
 
 The RTG program
@@ -308,6 +389,21 @@ TMS modes and in a mode picked with Pick mode..., the Display menu and
 its ticks, the big menu, Silver Valley (.sms), GG Aleste 3 (.gg),
 Scanlines and Style kept across a restart, the System choice kept by
 Save Prefs, Sonic. AGA: the 2.1 titles and About.
+2.2, both programs, same machine (RTG at 1080p60, AGA on the native
+output), with the test builds the release was made from: the border in
+Power Strike II, Shinobi World, Phantasy Star, Micro Machines and
+Space Harrier, with Black Border on and off; the Game Gear black round
+its window (Gunstar Heroes); Save State and Load State in each drawer;
+a battery save loaded from next to the cartridge (Sushi Nights); Out
+Run's noise after a menu visit; on AGA, Micro Machines at 50 Hz with
+Black Border off (titles, a boat race, the Qualified screen); the RTG
+border at 1280x720, 1920x1200 and Automatic, with scanlines; settings
+from the cartridge (Black Sea Treasure Hunters, Wolfchild, GG Aleste
+3, Sukeban Deka II, Back to the Future Part III at 50 Hz, Sonic at 60
+and 50 Hz, V.Lines Auto and 289); Back to the Future Part III's horse
+and title, Wolfchild's logo, Gunstar Heroes on AGA. In WinUAE only: a
+2.1 prefs file loading with Black Border off once, a game writing its
+battery save, loading a .Frozen file from 2.1.
 
 
 Known differences
@@ -315,13 +411,23 @@ Known differences
 - Sprite collisions in the Master System's own picture mode are still
   reported as version 0.8 did (a flag that changes on each read), not
   from the sprites.
-- An occasional one-frame black flicker during play, seen on an A1200
-  (Micro Machines). Cause not yet found.
-- A thin line can show at the left edge of the picture on bright screens
-  on real AGA (also in 1.1).
+- AGA: an occasional one-frame black flicker during play was seen on
+  an A1200 in 1.2 (Micro Machines); not seen in 2.2's tests, cause
+  never found.
 - RTG, Buffering = Double with the display at 50 Hz: about 4% of frames
   miss the display's blank and show a frame late, a small judder. At
   60 Hz it is clean. Workaround: Buffering = Single, or 60 Hz output.
+- RTG on a PiStorm A1200: a short stall about every 1.4 seconds
+  (55-72 ms), seen with every RTG program we tried, so most likely on
+  the graphics driver's side. Cause not yet found.
+- Not modelled: the 8-sprites-a-line limit (all sprites are drawn),
+  the video memory window and register 1 changed partway down the
+  screen (Micro Machines' top rows, The New Zealand Story's score at
+  60 Hz), register 0 changed partway down the screen.
+- Border: a backdrop change in the bottom border's own lines is not
+  shown; the AGA program takes the backdrop register once a frame.
+- Project > Save Graphics > "VRAM as IFF" saves the RAM as a binary
+  file (its label since 0.8).
 
 
 Credits

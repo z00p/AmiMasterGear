@@ -1,8 +1,8 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 2.1] [--draft]   -> build/release/
+  python tools/make_release.py [--version 2.2] [--draft]   -> build/release/
 
-Builds the two programs (`sh build.sh rel21`: AGA and RTG) and the pad test cartridges
+Builds the two programs (`sh build.sh rel22`: AGA and RTG) and the pad test cartridges
 (tools/padtest_sms.py, needs sjasmplus) and stages:
 
   build/release/AmiMasterGear.info          the drawer's icon
@@ -12,7 +12,7 @@ Builds the two programs (`sh build.sh rel21`: AGA and RTG) and the pad test cart
     ReadMe.txt, AmiMasterGear.guide         docs/package/ReadMe.txt, and a guide made from it
     CHANGES.txt, NOTICE.txt                 from CHANGES.md and NOTICE.md (ASCII, 79 columns)
     Cartridges/ (+ .info)                   PadTest.sms, PadTest.gg and a note (no icons)
-    Frozen/ (+ .info)                       a note (no icon)
+    States/ (+ .info)                       a note (no icon; 2.1 had Frozen/)
 
 No games: the script stops if any cartridge image other than the pad tests, byte for byte as
 built here, is staged. Every icon is left without a position (NO_ICON_POSITION), so Workbench
@@ -32,15 +32,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "release")
 PKG = os.path.join(OUT, "AmiMasterGear")
 ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin"}
-PROGRAMS = ("AGA", "RTG")                                # build/rel21/<name>
-REL = "rel21"
-DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026"}
+PROGRAMS = ("AGA", "RTG")                                # build/rel22/<name>
+REL = "rel22"
+DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
              "PadTest.sms and PadTest.gg are the pad test (see ReadMe.txt).\n")
-FROZEN_NOTE = ("Load Frozen and Save Frozen open this drawer. A frozen game is the whole\n"
-               "state of a running game, saved as a .Frozen file.\n")
+STATES_NOTE = ("Load State and Save State open this drawer. A save state is the whole\n"
+               "state of a running game, saved as a .state file. .Frozen files from\n"
+               "older versions load too.\n")
 
 
 # ---- text for the Amiga -----------------------------------------------------
@@ -293,7 +294,7 @@ def stage(version, draft=False):
     di = drawer_icon(draw_drawer())
     put(os.path.join(OUT, "AmiMasterGear.info"), drawer_icon(draw_drawer(), 460, 220))
     for name, fname, note in (("Cartridges", "Put cartridges here.txt", CART_NOTE),
-                              ("Frozen", "Frozen games go here.txt", FROZEN_NOTE)):
+                              ("States", "Save states go here.txt", STATES_NOTE)):
         put(os.path.join(PKG, name + ".info"), di)
         put(os.path.join(PKG, name, fname), note)
     for n, data in pads.items():
@@ -320,4 +321,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "2.1", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "2.2", "--draft" in a)

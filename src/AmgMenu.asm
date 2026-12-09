@@ -345,7 +345,11 @@ bm_layout:
 	lea	MainMenuNGads,a0
 	cmp.l	#(385<<16)|143,30*GD_JoyType(a0)
 	bne	.x
+	IFD	AMG_VLCYCLE
+	cmp.l	#(AMGVL_X<<16)|143,30*GD_Vlines(a0)	; 2.2: the V.Lines cycle gadget (AmgFrame.asm)
+	ELSE
 	cmp.l	#(98<<16)|142,30*GD_Vlines(a0)
+	ENDC
 	bne	.x
 	cmp.l	#(35<<16)|113,30*GD_EmuType(a0)
 	bne	.x
@@ -1349,6 +1353,58 @@ bm_mtsub:
 	bsr	bm_inmove
 	moveq	#40,d1
 	bra	bm_delay
+	IFD	AMG_STTEST
+; test (with AMG_BIGTEST and AMG_MENUTEST, before bm_menutest; 2.2 save states, AmgStates.asm):
+; the Cartridges menu open with the pointer on Load State (grab 11) and on Save State (grab 13),
+; then Options > xpk for save open (grab 12); the button let go off the menus each time.
+bm_sttest:
+	movem.l	d0-d7/a0-a6,-(sp)
+	bsr	bm_inopen
+	beq	.x
+	moveq	#1,d0			; Cartridges
+	bsr	bm_mtmenu
+	beq	.cl
+	bsr	bm_mttitle
+	bsr	bm_rdown
+	moveq	#40,d1
+	bsr	bm_delay
+	moveq	#3,d0			; Load State
+	bsr	bm_mtitem
+	moveq	#11,d0
+	jsr	AutoGrab
+	moveq	#4,d0			; Save State
+	bsr	bm_mtitem
+	moveq	#13,d0
+	jsr	AutoGrab
+	bsr.s	.off
+	moveq	#2,d0			; Options
+	bsr	bm_mtmenu
+	beq.s	.cl
+	bsr	bm_mttitle
+	bsr	bm_rdown
+	moveq	#25,d1
+	bsr	bm_delay
+	IFD	AMG_DISPMENU
+	moveq	#9,d0			; xpk for save
+	ELSE
+	moveq	#14,d0
+	ENDC
+	bsr	bm_mtitem
+	moveq	#25,d1
+	bsr	bm_delay
+	moveq	#12,d0
+	jsr	AutoGrab
+	bsr.s	.off
+.cl:	bsr	bm_inclose
+.x:	movem.l	(sp)+,d0-d7/a0-a6
+	rts
+.off:	move.l	MainMenuGadgets+GD_Exit*4,a0	; the button let go off the menus
+	bsr	bm_gmid
+	bsr	bm_inmove
+	bsr	bm_rup
+	moveq	#25,d1
+	bra	bm_delay
+	ENDC
 	IFD	AMG_TICKTEST
 ; test (with AMG_BIGTEST and AMG_MENUTEST, instead of bm_menutest; 2.1 tick fix): three rounds of
 ; picks with real mouse events, each then Exit and Juan's Control (his handlers set the radio

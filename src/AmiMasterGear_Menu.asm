@@ -255,9 +255,15 @@ tInsLoad:DC.B	"Select Cartridge file.",0,0
 tGet:	DC.B	"Get",0,0
 tLoad:	DC.B	"Load",0,0
 tSave:	DC.B	"Save",0,0
+	IFD	AMG_STATES		; 2.2: save states (AmgStates.asm), each string at its old size
+tFroGet:DC.B	"Select States Directory.",0,0
+tFroLoad:DC.B	"Load State file.",0,0,0
+tFroSave:DC.B	"Save State file.",0,0,0
+	ELSE
 tFroGet:DC.B	"Select Frozen Directory.",0,0
 tFroLoad:DC.B	"Load Frozen file.",0,0
 tFroSave:DC.B	"Save Frozen file.",0,0
+	ENDC
 tScrSave:DC.B	"Save Screen as IFF-ILBM file.",0,0
 tSprSave:DC.B	"Save Sprites as IFF-ILBM file.",0,0
 tRAMSave:DC.B	"Save RAM as Binary file.",0,0
@@ -353,10 +359,18 @@ tErOutOfMem:	DC.B	"   -=>  Out of memory!  <=-   ",0
 tErSavePrefs:	DC.B	"    Preferences not saved!    ",0
 tErNoCheats:	DC.B	" Power ON with Cheats enabled!",0
 tErPowerON:	DC.B	"   Please,  Power ON first!   ",0
+	IFD	AMG_STATES		; 2.2: save states (AmgStates.asm), each text at its old size
+tErNoFrozen:	DC.B	"    Not a save state file!    ",0
+	IFD	AMG_FROZERR
+tAmgFznLoad:	DC.B	"    Save state not loaded!    ",0
+tAmgFznSave:	DC.B	"    Save state not saved!     ",0
+	ENDC
+	ELSE
 tErNoFrozen:	DC.B	"      Not a Frozen file!      ",0
 	IFD	AMG_FROZERR
 tAmgFznLoad:	DC.B	"   Frozen file not loaded!    ",0
 tAmgFznSave:	DC.B	"    Frozen file not saved!    ",0
+	ENDC
 	ENDC
 
 ; -=-=-=-==-=-=-=-==-=-=-=-=-=-=-=-=-=-=-=-=-=-
@@ -1453,6 +1467,10 @@ BorraSRAM:CLR.L	(A0)+
 ; -=-=-=-
 
 	BSR	MiraTipoCart	; Pone Master System o Game Gear según extensión
+	IFD	AMG_HDRPICK		; 2.2: console, Country Code and 50 Hz from the cartridge (AmgHdr.asm),
+	JSR	AmgHdrPick		; the Game Gear country check below included
+	BRA	NoESGGCon
+	ENDC
 
 	TST.B	DirPrefs+$16(PC)	; ¿Es Game Gear?
 	BEQ.S	NoESGGCon
@@ -1546,9 +1564,15 @@ SavCon0:
 	MOVE.L	#".sav",(A1)+
 	CLR.B	(A1)
 	SUB.W	D0,A2
+	IFD	AMG_STATES		; 2.2: new saves "<cartridge>.state" (v0.8 ".Frozen"), same size
+	MOVE.L	#".sta",(A2)+
+	MOVE.L	#"te"*65536,(A2)+
+	SUBQ	#2,A2
+	ELSE
 	MOVE.L	#".Fro",(A2)+
 	MOVE.L	#"zen"*256,(A2)+
 	SUBQ	#1,A2
+	ENDC
 
 	MOVE.W	#40-1,D0
 SavBuc1:
@@ -1826,6 +1850,9 @@ LoadFrozenRut1:
 	BSR	CopyNom
 
 ; -=-=-
+	IFD	AUTOCYCLE
+AutoFznLoadGo:			; test builds: the name already in FileNom (AutoTest.asm)
+	ENDC
 
 	MOVE.L	#$00010001,D1
 	MOVE.L	#SizeFrozen,D0		; Memoria a Requerir.
@@ -1973,18 +2000,32 @@ FznOuts:
 	LEA	8(A1),A0
 
 	MOVE.L	#VPAL,Debug+$28		; A2
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgOutBEb,Outs+($BE*4)	; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	ELSE
 	MOVE.L	#OUTBEb,Outs+($BE*4)
+	ENDC
 	MOVE.L	#INBEb,Ins+($BE*4)
 
 	TST.B	(A0)+
 	BNE.S	FznCon0
 
+	IFD	AMG_FZNADDR
+	JMP	AmgFznAddr		; 2.2: DirVRAM from Regs, A3 is UpdateTag's tags here (AmgFznAddr.asm)
+AmgFznAddrR:
+	ELSE
 	MOVEQ	#0,D1
 	MOVE.W	DirVRAM(A3),D1
+	ENDC
 	ADD.L	#VRAM,D1
 	MOVE.L	D1,Debug+$28		; A2
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgOutBEa,Outs+($BE*4)	; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	MOVE.L	#AmgInBE,Ins+($BE*4)
+	ELSE
 	MOVE.L	#OUTBEa,Outs+($BE*4)
 	MOVE.L	#INBE,Ins+($BE*4)
+	ENDC
 FznCon0:
 	BRA	FznSkip
 
@@ -2024,8 +2065,13 @@ FznRegs:
 	LEA	Flags_DAA(A3),A4
 	MOVE.W	#($100)-1,D0
 BucFlagDaa2:
+	IFD	AMG_FZNFLAGS
+	MOVE.B	(A0)+,(A4)		; 2.2: each DAA byte back to its own entry, as Save Frozen took them
+	ADDQ	#4,A4			; (v0.8 wrote them in a row over the flag tables' entries 1-64)
+	ELSE
 	MOVE.B	(A0),(A4)+		; Flags DAA
 	ADDQ	#4,A0
+	ENDC
 	DBF	D0,BucFlagDaa2
 
 	MOVE.W	(A3),ANA(A3)		; Parche de ANA e IFF
@@ -2099,6 +2145,9 @@ SaveFrozenRut1:
 	BSR	CopyNom
 
 ; -=-=-
+	IFD	AUTOCYCLE
+AutoFznSaveGo:			; test builds: the name already in FileNom (AutoTest.asm)
+	ENDC
 
 	MOVE.L	#$00010001,D1
 	MOVE.L	#SizeFrozen,D0		; Memoria a Requerir.
@@ -2115,7 +2164,15 @@ SaveFrozenRut1:
 	MOVE.L	#"AmiM",(A1)+		; ID
 	MOVE.L	#"Gfzn",(A1)+		; ID
 	MOVE.W	#0,(A1)+		; ???
+	IFD	AMG_FRAME
+	MOVE.W	#0,(A1)+		; Version: 0 v0.8's frame (a typed V.Lines), 1 2.2's console frame (Auto)
+	TST.B	AmgFrmAuto
+	BEQ.S	.amgfv
+	ADDQ.W	#1,-2(A1)
+.amgfv:
+	ELSE
 	MOVE.W	#0,(A1)+		; Version.
+	ENDC
 	CLR.L	(A1)+			; Size Frozen file
 
 	LEA	8(A1),A2
@@ -2190,7 +2247,11 @@ BucFlagDaa:
 	MOVE.L	#"Outs",(A1)+
 	CLR.L	(A1)+
 
+	IFD	AMG_RDAHEAD
+	CMP.L	#AmgOutBEa,Outs+($BE*4)	; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	ELSE
 	CMP.L	#OUTBEa,Outs+($BE*4)
+	ENDC
 	SNE	(A1)+
 	CLR.B	(A1)+
 	BSR	CanviChunk
@@ -2781,11 +2842,25 @@ ActPreBuc2:
 	ENDC
 	BSR	CogeCheck
 	SNE	$0A(A5)				; Ask for Reset
+	IFD	AMG_HDRPICK		; 2.2: Cartridges > Auto-Detect Settings, prefs $12A: 0 on (default), $FF off
+	MOVEQ	#1,D1
+	MOVEQ	#AMGH_ITEM,D0
+	BSR	CogeCheck
+	SEQ	$12A(A5)
+	ENDC
 
 
+	IFD	AMG_VLCYCLE
+	JSR	AmgFrameActu		; 2.2: the V.Lines cycle gadget, Auto or 289 (AmgFrame.asm)
+	ELSE
 	MOVE.L	([MainMenuGadgets+(GD_Vlines*4)],$50.w),A0
+	IFD	AMG_FRAME
+	JSR	AmgFrameActu		; 2.2: "Auto" or a number (AmgFrame.asm)
+	ELSE
 	BSR	CalculPok
 	MOVE.W	D0,DirPrefs+$128
+	ENDC
+	ENDC
 
 	LEA	DirPrefs(PC),A5
 
@@ -2913,6 +2988,14 @@ PonPrefs:
 
 	MOVE.B	$0A(A5),D0
 	BFINS	D0,MainMenuNewMenu64+10{7:1}	; Ask for Reset
+	IFD	AMG_HDRPICK		; 2.2: Auto-Detect Settings ticked unless prefs $12A says off
+	MOVE.B	$12A(A5),D0
+	NOT.B	D0
+	BFINS	D0,AmgPickNewMenu+10{7:1}
+	ENDC
+	IFD	AMG_FRAME
+	JSR	AmgFramePon		; 2.2: the V.Lines gadget from prefs $128 (AmgFrame.asm)
+	ENDC
 
 	RTS
 
@@ -2969,7 +3052,14 @@ COPIPREFSv04:
 ; ------------------------------------------
 
 SavePrefs:
+	IFD	AMG_PALTEMP		; 2.2: the file gets the user's own Screen, not a 50 Hz list game's PAL
+	JMP	AmghSavePrefs		; (AmgHdr.asm; it runs the rest below)
+AmghSavePrefs0:
+	ENDC
 	BSR	ActuPrefs
+	IFD	AMG_PALTEMP
+	JSR	AmghPrefsUser
+	ENDC
 
 	MOVE.L	#NOMPREFS,D1
 	MOVE.L	#1006,D2
@@ -3008,7 +3098,15 @@ DirPrefs:
 	DC.B	$01		; $08 - JoyType (2/1)
 	ENDC
 	ENDC
+	IFD	AMG_BBDEF		; test: another Black Border byte by default (WinUAE runs)
+	DC.B	AMG_BBDEF
+	ELSE
+	IFD	AMG_BBOFF
+	DC.B	$00		; $09 - Black Border: off by default (2.2): the border is the console's backdrop
+	ELSE
 	DC.B	$FF		; $09 - Black Border
+	ENDC
+	ENDC
 	DC.B	$00		; $0A - Ask for Reset
 	DC.B	$FF		; $0B - Auto-load Battery
 	DC.B	$00		; $0C - Auto-save Battery
@@ -4252,6 +4350,9 @@ MenuCartridges:
 	DC.L	ControlRET		; -----
 	DC.L	ClearBatt		; Clear RAM-Battery
 	DC.L	ControlRET		; -----
+	IFD	AMG_HDRPICK
+	DC.L	ControlRET		; Auto-Detect Settings (a tick, read at Insert)
+	ENDC
 MenuOptions:
 	DC.L	ControlRET		; JoyStick 2
 	DC.L	ControlRET		; Overwrite
@@ -4346,6 +4447,9 @@ MainMenuPunts:
 	IFD	AMG_BIGMENU
 	DC.L	GD_Scan,bm_gscan	; the big RTG menu's Scanlines (AmgMenu.asm)
 	DC.L	GD_ScanSty,bm_gsty	; and its Scanline style
+	ENDC
+	IFD	AMG_PALTEMP
+	DC.L	GD_ScrMode,AmghScrUser	; 2.2: a Screen picked by hand is the user's own (AmgHdr.asm)
 	ENDC
 	DC.L	0,0
 MainMenuValues:

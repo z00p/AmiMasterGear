@@ -22,6 +22,47 @@ VPeriod=313
 ShowFps=0
 ColorDebug=1
 
+	IFD	AMG_AGALINE
+	IFND	AMG_RTG
+AMG_AGAL=1		; 2.2: the AGA picture after the visible lines, sprites per register 5 segment (AmgAgaLine.asm)
+	ENDC
+	ENDC
+	IFD	AMG_AGAR6
+	IFD	AMG_AGAL
+AMG_AGAP=1		; 2.2: register 6 per segment too (AmgAgaLine.asm)
+	ENDC
+	ENDC
+	IFD	AMG_RTGHSL
+	IFD	AMG_RTG
+AMG_RTGHL=1		; 2.2: the RTG program's horizontal scroll latched at the line's start (AmgRtgHsl.asm)
+	ENDC
+	ENDC
+	IFD	AMG_AGABLANK
+	IFD	AMG_AGAL
+AMG_AGABK=1		; 2.2: the AGA picture with the display off: the backdrop colour, per line (AmgAgaBlank.asm)
+	ENDC
+	ENDC
+	IFD	AMG_AGALCOL
+	IFD	AMG_AGAL
+AMG_AGALC=1		; 2.2: the AGA left column and border as the backdrop colour (AmgAgaLcol.asm)
+	ENDC
+	ENDC
+	IFD	AMG_RTGR6
+	IFD	AMG_RTGHL
+AMG_RTGRP=1		; 2.2: the RTG sprite pass's pattern base as the console fetches it (AmgRtgHsl.asm)
+	ENDC
+	ENDC
+	IFD	AMG_RTGBORDER
+	IFD	AMG_RTG
+AMG_RTGBD=1		; 2.2: the RTG screen round the Master System picture as the backdrop (AmgBorder2.asm)
+	ENDC
+	ENDC
+	IFD	AMG_AGABDLINE
+	IFD	AMG_AGALC
+AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette log (AmgBorder2.asm)
+	ENDC
+	ENDC
+
 ; -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
 ;;	MOVEM.L	DEBUG,D0-D7/A0-A6
@@ -40,6 +81,9 @@ ColorDebug=1
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V22
+	DC.B	"$VER: AmiMasterGear 2.2 (09.12.2026)",0,0
+	ELSE
 	IFD	AMG_V21
 	DC.B	"$VER: AmiMasterGear 2.1 (01.12.2026)",0,0
 	ELSE
@@ -53,6 +97,7 @@ ColorDebug=1
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -152,11 +197,19 @@ NoShowfps
 ; ---------------------------------------<=
 
 ; ---------------------------------------=> Pone Real Time Scroll ON/OFF
+	IFD	AMG_RTGHL
+	MOVE.L	#AmgRtgR8,VDPRuts+($8*4)	; 2.2: register 8 kept per line, then VDP8 (AmgRtgHsl.asm)
+	ELSE
 	MOVE.L	#VDP8,VDPRuts+($8*4)
+	ENDC
 	MOVE.L	#VDP9,VDPRuts+($9*4)
 	TST.B	DirPrefs+$1E
 	BNE.S	SiRealScoll
+	IFD	AMG_RTGHL
+	MOVE.L	#AmgRtgR8x,VDPRuts+($8*4)	; 2.2: the same, then VDPx's work
+	ELSE
 	MOVE.L	#VDPx,VDPRuts+($8*4)
+	ENDC
 	MOVE.L	#VDPx,VDPRuts+($9*4)
 SiRealScoll:
 ; ---------------------------------------<=
@@ -394,7 +447,12 @@ InitPSG:
 	MOVE.L	#ONDA,$A0(A6)	; wave
 	MOVE.L	#ONDA,$B0(A6)
 	MOVE.L	#ONDA,$C0(A6)
+	IFD	AMG_NOISEVISIT
+	JSR	AmgPsgRuido		; 2.2: AUD3 on Ruido, AmgPsgPlay told (AmgNoiseVisit.asm)
+	NOP
+	ELSE
 	MOVE.L	#Ruido,$D0(A6)
+	ENDC
 
 	MOVE.W	#1,$A4(A6)	; Size
 	MOVE.W	#1,$B4(A6)
@@ -639,6 +697,57 @@ CogePagIE:MACRO
 	ENDC
 	ADD.L	PagWrite(A3,D1.W*4),\2
 	ENDM
+; AMG_SPREAD (2.2, src/AmgStack.asm): the Z80 stack goes through the mapper as any memory does.
+; v0.8 worked SP's Amiga pointer (A6) out from the WRITE pages, where ROM is NoRAM, so a POP or
+; RET with SP in ROM read junk (BTTF III's tile upload). With the switch A6 comes from the READ
+; pages (RAM is the same page in both) and pushes into ROM are lost, as on the console (AmiMSX's
+; CogePagS does the read side). Without it these are v0.8's code. With it each site is the same
+; size as v0.8's (padded with NOPs), so Juan's handlers keep their addresses: the 68030's caches
+; make the speed depend on them.
+; CogePagS: A6 for the SP in D0 (\1 and \2 are v0.8's CogePagE ones; with the switch D0 and A6
+; always). CogePagR: a stack byte read. CogePagP: a push's last byte (D2) to the SP in D1 through
+; the write pages, then A6 for the SP; CogePagPF the same for the flags byte of PUSH AF.
+CogePagS:MACRO
+	IFD	AMG_SPREAD
+	JSR	AmgSpSet
+	NOP
+	NOP
+	ELSE
+	CogePagE \1,\2
+	ENDC
+	ENDM
+
+CogePagR:MACRO
+	IFD	AMG_SPREAD
+	CogePag	\1,\2
+	ELSE
+	CogePagE \1,\2
+	ENDC
+	ENDM
+
+CogePagP:MACRO
+	IFD	AMG_SPREAD
+	JSR	AmgSpPB
+	NOP
+	NOP
+	NOP
+	ELSE
+	CogePagE D1,A6
+	MOVE.B	D2,(A6)
+	ENDC
+	ENDM
+
+CogePagPF:MACRO
+	IFD	AMG_SPREAD
+	MOVE.B	Flags_Push(A3,D3.W*4),D2
+	JSR	AmgSpPB
+	NOP
+	NOP
+	ELSE
+	CogePagE D1,A6
+	MOVE.B	Flags_Push(A3,D3.W*4),(A6)
+	ENDC
+	ENDM
 	IFD	AMG_RAMMIRROR
 ; AMG_RAMMIRROR: a 16K slot (\1 = 0-2) is two 8K pages with the same base (D1, used up): read
 ; pointers, the words that give the Z80 PC and the run-off bounds, as CreaTabPag makes them.
@@ -708,6 +817,9 @@ Z80A:
 	MOVE.L	#TabRasRGB,TabRasRGBcnt
 
 	MOVE.W	DirPrefs+$128,D0	; VPeriod
+	IFD	AUTOVLINES
+	MOVE.W	#AUTOVLINES,D0		; test builds: V.Lines forced (the menu's gadget wins over prefs)
+	ENDC
 	SUB.W	#256,D0
 	BCC.S	VlinCon1
 	MOVEQ	#0,D0
@@ -726,8 +838,13 @@ VlinCon:
 	CLR.B	GfxReCont(A3)
 	CLR.B	SprReCont(A3)
 
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgOutBEa,Outs+($BE*4)	; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	MOVE.L	#AmgInBE,Ins+($BE*4)
+	ELSE
 	MOVE.L	#OUTBEa,Outs+($BE*4)
 	MOVE.L	#INBE,Ins+($BE*4)
+	ENDC
 
 	MOVE.W	#$1F,MaskVPAL(A3)
 	MOVE.B	DirPrefs+$16,Consola(A3)
@@ -757,6 +874,11 @@ MaskROMBuc:
 	LEA	VDPRegs,A0
 	MOVE.W	#($80/4)-1,D0
 	BSR	BorraMem
+	IFD	AMG_VBLONCE
+	ST	VDPRegs+$A		; 2.2: line counter reload $FF at power on, as the console's VDP after the
+				; BIOS (and the Game Gear's at reset); 0 would ask for a line interrupt
+				; every line, which the level-held /INT now takes (Mesen 2 does the same)
+	ENDC
 	LEA	VPAL,A0
 	MOVE.W	#(32/4)-1,D0
 	BSR	BorraMem
@@ -851,6 +973,13 @@ ClrPanBuc:
 	ENDC
 	JSR	MapperInit
 	BSR	CreaTabPag
+	IFD	AMG_FRAME
+	IFD	AMG_AGAL
+	JSR	AmgAgaSet		; 2.2: AmgFrameSet, then the AGA draw line (AmgAgaLine.asm)
+	ELSE
+	JSR	AmgFrameSet		; 2.2: the console's frame from Screen and V.Lines (AmgFrame.asm)
+	ENDC
+	ENDC
 ; ----------------------------------
 
 	LEA	Debug,A0
@@ -865,7 +994,7 @@ ClrPanBuc:
 	MOVE.W	#$0100,D2
 	MOVE.B	(A5)+,D2
 
-	CogePagE D0,A6			; Refresca SP
+	CogePagS D0,A6			; Refresca SP
 
 	CMP.L	#Bucle,DirContinua
 	BNE	EsContinue2
@@ -876,8 +1005,13 @@ ClrPanBuc:
 	LEA	Restas(A3),A7
 	CLR.W	PCReg		;  PC=0000
 	MOVE.L	PagRead(A3),A5	;  PC=0000
+	IFND	AMG_SPREAD
 	LEA	NoRAM,A6	;  SP=0000
 	MOVEQ	#0,D0		;  SP Pila
+	ELSE
+	MOVEQ	#0,D0		; SP=0000 through the read pages, as any read
+	JSR	AmgSpSet
+	ENDC
 	MOVEQ	#0,D1		;  (Usar solo en .w)
 	MOVEQ	#0,D2		;  (Usar solo en .b)
 	MOVE.L	#$0100,D2	;  (Truco para DEC/DJNZ)
@@ -1619,7 +1753,7 @@ MLDRR:	MACRO
 	MOVE.W	(A4),D0
 	ROR.W	#8,D0
 	MOVE.W	D0,D1
-	CogePagE D1,\1
+	CogePagS D1,\1
 	Otra	\4
 \@D:
 	MOVE.W	A4,D0
@@ -1631,7 +1765,7 @@ MLDRR:	MACRO
 	CogePag	D1,A4
 	MOVE.B	(A4),D0
 	MOVE.W	D0,D1
-	CogePagE D1,\1
+	CogePagS D1,\1
 	Otra	\4
 \@M:
 	CheckW	D1
@@ -1643,7 +1777,7 @@ MLDRR:	MACRO
 	MOVE.W	(A4),D0
 	ROR.W	#8,D0
 	MOVE.W	D0,D1
-	CogePagE D1,\1
+	CogePagS D1,\1
 	Otra	\4
 	ENDC
 
@@ -1915,12 +2049,16 @@ MLDRR:	MACRO
 	BEQ.S	\@M
 	ROR.W	#8,D0
 	MOVE.W	D0,D1
-	CogePagE D1,\1
+	CogePagS D1,\1
 	Otra	\4
 \@M:	CheckW	D0
 	ROR.W	#8,D0
 	MOVE.W	D0,D1
+	IFD	AMG_SPREAD
+	CogePagS D1,\1
+	ELSE
 	CogePag	D1,\1
+	ENDC
 	Otra	\4
 	ENDC
 
@@ -2008,8 +2146,7 @@ MCALL:	MACRO
 	LSR.W	#8,D1
 	MOVE.B	D1,(A6)
 	MOVE.W	D0,D1
-	CogePagE D1,A6
-	MOVE.B	D2,(A6)
+	CogePagP
 	Otra	\1
 \@M:
 	CheckW	D1
@@ -2034,8 +2171,7 @@ MCALL:	MACRO
 	LSR.W	#8,D1
 	MOVE.B	D1,(A6)
 	MOVE.W	D0,D1
-	CogePagE D1,A6
-	MOVE.B	D2,(A6)
+	CogePagP
 	Otra	\1
 	ENDM
 
@@ -2073,8 +2209,7 @@ MRST:	MACRO
 	LSR.W	#8,D1
 	MOVE.B	D1,(A6)
 	MOVE.W	D0,D1
-	CogePagE D1,A6
-	MOVE.B	D2,(A6)
+	CogePagP
 	Otra	\2
 	ENDM
 
@@ -2105,8 +2240,7 @@ MPUSH:	MACRO
 	LSR.W	#8,D1
 	MOVE.B	D1,(A6)
 	MOVE.W	D0,D1
-	CogePagE D1,A6
-	MOVE.B	D2,(A6)
+	CogePagP
 	Otra	\2
 
 	ELSEIF
@@ -2120,8 +2254,7 @@ MPUSH:	MACRO
 	CogePagE D1,A6
 	MOVE.B	D7,(A6)
 	MOVE.W	D0,D1
-	CogePagE D1,A6
-	MOVE.B	Flags_Push(A3,D3.W*4),(A6)
+	CogePagPF
 	Otra	\2
 	ENDC
 	ENDM
@@ -2137,11 +2270,11 @@ MPOP:	MACRO
 \@D:	ADD.W	#$100,D0
 	MOVE.W	D0,D1
 	SUBQ.W	#1,D1
-	CogePagE D1,A4
+	CogePagR D1,A4
 	MOVE.W	(A4),\1
 	MOVE.B	(A6),\1
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	Otra	\3
 
 	ELSEIF
@@ -2154,12 +2287,12 @@ MPOP:	MACRO
 	ADD.W	#$100,D0
 	MOVE.W	D0,D1
 	SUBQ.W	#1,D1
-	CogePagE D1,A4
+	CogePagR D1,A4
 	MOVE.W	(A4),D1
 	MOVE.B	(A6),D1
 	MOVE.L	D1,\1
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	Otra	\3
 
 	ELSEIF
@@ -2173,11 +2306,11 @@ MPOP:	MACRO
 	MOVE.W	D0,D1
 	SUBQ.W	#1,D1
 	MOVE.B	(A6),D3
-	CogePagE D1,A6
+	CogePagR D1,A6
 	MOVE.B	(A6),D7
 	MOVE.B	Flags_Pop(A3,D3.W*4),D3
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	BFEXTU	D0{23:8},D1
 	MOVE.B	Flags_DAA(A3,D1.W*4),ANA(A3)
 	Otra	\3
@@ -2201,12 +2334,12 @@ MRET:	MACRO
 	ADD.W	#$100,D0
 	MOVE.W	D0,D1
 	SUBQ.W	#1,D1
-	CogePagE D1,A4
+	CogePagR D1,A4
 	MOVE.W	(A4),D1
 	MOVE.B	(A6),D1
 	MOVE.W	D1,A4
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	MOVE.W	A4,D1
 	BRA.S	\@3
 	CNOP	0,4
@@ -2404,7 +2537,7 @@ INCIY:	MIns	ADDQ.W,A1,#1,2,N,N,10
 INCSP:
 	ADDQ.W	#1,D0
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	Otra	6
 
 
@@ -2429,7 +2562,7 @@ DECIY:	MIns	SUBQ.W,A1,#1,2,N,N,10
 DECSP:
 	SUBQ.W	#1,D0
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	Otra	6
 
 ; -----------------------  AND  ---------------
@@ -2641,17 +2774,17 @@ LDIYA:	MLDRR	A1,D7,12,19
 LDIYMN:	MLDRR	A1,MN,12N,19
 ; ---------------------	; $78 ; ---------------- ;
 LDSPHL:	MOVE.L	D4,D0
-	CogePagE D0,A6
+	CogePagS D0,A6
 	Otra	6
 LDSPIX:
 	MOVE.W	A0,D0
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	Otra	10
 LDSPIY:
 	MOVE.W	A1,D0
 	MOVE.W	D0,D1
-	CogePagE D1,A6
+	CogePagS D1,A6
 	Otra	10
 ; ---------------------	; $78 ; ---------------- ;
 LDAB:	MLDRR	D7,D5,7,4
@@ -2952,6 +3085,17 @@ DI:	SF	IFF(A3)
 
 EI:
 	ST	IFF(A3)
+	IFD	AMG_VBLONCE
+; 2.2: a flag held: /INT is looked at after the next instruction, as the Z80 takes it
+; after EI (MiraInter's forced check; AmgFrame.asm)
+	MOVE.B	Estado(A3),D1
+	AND.B	#$C0,D1
+	BEQ.S	EICon
+	BSET	#7,AmgIrqFrc
+	BNE.S	EICon
+	MOVE.W	(A3),AmgIrqCnt
+	SUB.W	#$4000,(A3)		; the next instruction ends the line: MiraInter puts it back
+	ELSE
 
 	TST.B	PetIntMG(A3)
 	BEQ.S	EICon
@@ -2965,6 +3109,7 @@ EI:
 
 ;	BTST	#7,Estado(A3)		; Interrupción Vertical
 ;	BNE	InterVerEI
+	ENDC
 
 EICon:
 
@@ -4662,7 +4807,11 @@ Ins:
 	DC.L	INXX,INXX,INXX,INXX,INXX,INXX,INXX,INXX		; A0
 	DC.L	INXX,INXX,INXX,INXX,INXX,INXX,INXX,INXX		; A8
 	DC.L	INXX,INXX,INXX,INXX,INXX,INXX,INXX,INXX		; B0
+	IFD	AMG_RDAHEAD
+	DC.L	INXX,INXX,INXX,INXX,INXX,INBF,AmgInBE,INBF	; B8 (2.2: AmgRdAhead.asm)
+	ELSE
 	DC.L	INXX,INXX,INXX,INXX,INXX,INBF,INBE,INBF		; B8
+	ENDC
 	DC.L	INJ0,INJ1,INXX,INXX,INXX,INXX,INXX,INXX		; C0
 	DC.L	INXX,INXX,INXX,INXX,INXX,INXX,INXX,INXX		; C8
 	DC.L	INXX,INXX,INXX,INXX,INXX,INXX,INXX,INXX		; D0
@@ -4697,7 +4846,11 @@ Outs:
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX		; A0
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX		; A8
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX		; B0
+	IFD	AMG_RDAHEAD
+	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,AmgOutBF,AmgOutBEa,AmgOutBF	; B8 (2.2)
+	ELSE
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTBF,OUTBEa,OUTBF	; B8
+	ENDC
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX		; C0
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX		; C8
 	DC.L	OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX,OUTXX		; D0
@@ -5082,12 +5235,27 @@ MiraInterFin:
 	MOVE.B	VDPRegs+$A(PC),HorLine(A3)	; Refresca LineInt
 	SUBQ.b	#1,HorLine(A3)
 	BCS	InterHor
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI.S	MiraInter
+	IFD	AMG_VBLONCE
+	MOVE.B	Estado(A3),D1		; 2.2: a flag held with its enable: the interrupt, any line
+	AND.B	#$C0,D1
+	BNE	AmgIrqChk
+	ENDC
 	JMP	([A3,D2.W*8])
 ; ----------------------------------<=
 	CNOP	0,8
 MiraInter:
+	IFD	AMG_VBLONCE
+	TST.B	AmgIrqFrc		; 2.2: /INT to look at now (after EI's next instruction, a register 0/1 write)
+	BNE	AmgIrqFrcGo
+AmgMiraLine:
+	ENDC
 	ADDQ.W	#1,CurLine(A3)
 	MOVE.W	CurLine(A3),D1
 	IFD	AMG_RTG
@@ -5096,28 +5264,73 @@ MiraInter:
 	JMP	([JumpCurLine.W,PC,D1.W*4])
 MiraInterBuc:
 	SUBQ.B	#1,HorLine(A3)
+	IFD	AMG_FRAME
+	BCS	InterHor		; 2.2: further away
+	ELSE
+	IFD	AMG_VBLONCE
+	BCS	InterHor
+	ELSE
 	BCS.S	InterHor
+	ENDC
+	ENDC
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI.S	MiraInter
+	IFD	AMG_VBLONCE
+	MOVE.B	Estado(A3),D1		; 2.2: a flag held with its enable: the interrupt, any line
+	AND.B	#$C0,D1
+	BNE	AmgIrqChk
+	ELSE
 	BTST	#6,Estado(A3)		; Mira Interrupción Horizontal
 	BNE	InterHorEI
+	ENDC
 	JMP	([A3,D2.W*8])
 	CNOP	0,4
 MiraInterBuc2:
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI.S	MiraInter
+	IFD	AMG_VBLONCE
+	MOVE.B	Estado(A3),D1		; 2.2: a flag held with its enable: the interrupt, any line
+	AND.B	#$C0,D1
+	BNE	AmgIrqChk
+	ELSE
 	TST.B	Estado(A3)		; Mira Interrupción Vertical
 	BMI	InterVerEI
+	ENDC
 	JMP	([A3,D2.W*8])
 MiraInterBuc3:
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI.S	MiraInter
+	IFD	AMG_VBLONCE
+	MOVE.B	Estado(A3),D1		; 2.2: a flag held with its enable: the interrupt, any line
+	AND.B	#$C0,D1
+	BNE	AmgIrqChk
+	ENDC
 	JMP	([A3,D2.W*8])
 	CNOP	0,4
 MiraInter255:
 	MOVE.W	VLines(A3),D1
 	ADD.W	D1,(A3)
 	BMI.S	MiraInter
+	IFD	AMG_VBLONCE
+	MOVE.B	Estado(A3),D1		; 2.2: a flag held with its enable: the interrupt, any line
+	AND.B	#$C0,D1
+	BNE	AmgIrqChk
+	ENDC
 	JMP	([A3,D2.W*8])
 
 
@@ -5129,7 +5342,12 @@ ModoFastCPU:
 
 	SUBQ.B	#1,CurLine+1(A3)
 
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI	MiraInter
 
 	JMP	([A3,D2.W*8])		; Vuelta al Z-80 emul.
@@ -5142,11 +5360,24 @@ MiraInter192:
 EmulaGfx:
 	SUBQ.B	#1,HorLine(A3)
 	BCS.S	InterHor
+	IFND	AMG_VBLONCE
 	BSET	#7,Estado(A3)		; Interrupción Vertical
+	ENDC
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI	MiraInter
+	IFD	AMG_VBLONCE
+	MOVE.B	Estado(A3),D1		; 2.2: a flag held with its enable: the interrupt, any line
+	AND.B	#$C0,D1
+	BNE	AmgIrqChk
+	ELSE
 	BTST	#6,Estado(A3)		; Mira Interrupción Horizontal
 	BNE.S	InterHorEI
+	ENDC
 	JMP	([A3,D2.W*8])
 
 
@@ -5157,8 +5388,16 @@ InterHor:
 
 	ST	PetIntMG(A3)
 
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI	MiraInter
+	IFD	AMG_VBLONCE
+	BRA	AmgIrqChk		; 2.2: both flags looked at
+	ENDC
 
 InterHorEI:
 	BTST	#4,VDPRegs+0(PC)	; ¿Interrupción Horizontal?
@@ -5203,8 +5442,16 @@ MiraInter193:
 InterVer:
 	BSET	#7,Estado(A3)		; Interrupción Vertical
 
+	IFD	AMG_FRAME
+	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
+	ADD.W	D1,(A3)
+	ELSE
 	ADD.W	#HPeriod,(A3)
+	ENDC
 	BMI	MiraInter
+	IFD	AMG_VBLONCE
+	BRA	AmgIrqChk		; 2.2: both flags looked at
+	ENDC
 
 InterVerEI:
 	BTST	#5,VDPRegs+1(PC)	; ¿Interrupción Vertial?
@@ -5245,9 +5492,17 @@ NoModoHalt:
 	MOVE.B	D2,(A6)
 	MOVE.W	D0,D1
 	ADDQ.W	#1,D1
+	IFD	AMG_SPREAD
+	LSR.W	#8,D2
+	JSR	AmgSpPB		; (AmgStack.asm; v0.8's size)
+	NOP
+	NOP
+	NOP
+	ELSE
 	CogePagE D1,A4
 	LSR.W	#8,D2
 	MOVE.B	D2,(A4)
+	ENDC
 
 	MOVE.W	#$0100,D2		; Calcula Salto a Interrupción.
 	MOVE.L	PagRead(A3),A4
@@ -5294,6 +5549,48 @@ SiModo2:
 
 
 ;	----------------
+	IFD	AMG_VBLONCE
+; 2.2: the VDP's /INT, a level as on the console: (frame flag and register 1 bit 5) or (line
+; flag and register 0 bit 4). Taken now when interrupts are on (InterRun; off: as v0.8, it
+; waits). D2 = the next opcode, D1 used.
+	CNOP	0,4
+AmgIrqChk:
+	MOVE.B	Estado(A3),D1
+	BPL.S	AmgIrqChkL
+	BTST	#5,VDPRegs+1(PC)
+	BNE	InterRun
+AmgIrqChkL:
+	ADD.B	D1,D1			; the line flag (bit 6) to bit 7
+	BPL.S	AmgIrqChkN
+	BTST	#4,VDPRegs+0(PC)
+	BNE	InterRun
+AmgIrqChkN:
+	JMP	([A3,D2.W*8])
+
+; MiraInter with AmgIrqFrc set: the line's count put back (EI or AmgVdpR01 took $4000 off),
+; then /INT. HALT right after EI set the count to 0: its count from EI, less EI's and HALT's 4.
+	CNOP	0,4
+AmgIrqFrcGo:
+	IFD	AUTOSPQUIT
+	TST.B	AutoSpGo		; test builds: SP went into ROM after the frame armed (AmgStack.asm)
+	BEQ.S	AutoSpGoNo
+	JMP	AutoSpQuitGo
+AutoSpGoNo:
+	ENDC
+	SF	AmgIrqFrc
+	TST.B	HaltDat(A3)
+	BNE.S	AmgIrqFrcH
+	ADD.W	#$4000,(A3)
+	BMI	AmgMiraLine		; the line has ended as well: on as usual
+	BRA.S	AmgIrqChk
+AmgIrqFrcH:
+	MOVE.W	AmgIrqCnt,D1
+	SUBQ.W	#8,D1
+	MOVE.W	D1,(A3)
+	BMI	AmgMiraLine
+	BRA.S	AmgIrqChk
+	ENDC
+
 	CNOP	0,4
 JumpCurLine:
 	REPT	192
@@ -5311,6 +5608,11 @@ JumpCurLine:
 	DC.L	MiraInterFin	; 256
 	DC.L	MiraInterFin	; 257
 	DC.L	MiraInterFin	; 258
+	IFD	AMG_FRAME
+	REPT	320-259
+	DC.L	MiraInterFin	; 259 -> 319: the 313-line frame's room (AmgFrame.asm fills the table)
+	ENDR
+	ENDC
 ;	----------------
 
 ; ---------------------------------=> Emulación de 1 Frame.
@@ -5616,7 +5918,11 @@ Inter:
 	MOVE.W	#$2700,SR
 	BTST	#5,$DFF01F
 	BEQ.S	VDPEmul
+	IFD	AMG_AGABL
+	JSR	AmgAgaBdVb		; 2.2: the same, then the top border's COLOR00 (AmgBorder2.asm)
+	ELSE
 	ADDQ.W	#1,IntFpsConta
+	ENDC
 	MOVE.W	#$0020,$DFF09C
 	NOP
 	RTE
@@ -5928,8 +6234,13 @@ ConvPalMS:
 	BRA.S	AcCoRutRGBbuc
 
 AcCoRutRGBfin:
+	IFD	AMG_AGABL
+	JSR	AmgAgaBdLn		; 2.2: the same, then the border's COLOR00 (AmgBorder2.asm)
+	NOP
+	ELSE
 	SUBQ.W	#1,A0
 	MOVE.L	A0,TabRasRGBcnt
+	ENDC
 	BRA.S	AcCoRet2
 ; ----------------------------------<=
 
@@ -6038,8 +6349,13 @@ SehaDesb:
 
 	CNOP	0,8
 PoneSystem:
+	IFD	AMG_AGALC
+	JMP	AmgLcol			; 2.2: the column and border as the backdrop (AmgAgaLcol.asm)
+AmgLcolMS:
+	ELSE
 	TST.B	Regs+Consola(PC)
 	BNE.S	PoneSystemGG
+	ENDC
 	IFD	AMG_M224
 	MOVEQ	#0,D0
 	MOVE.W	AmgDiwTop,D0		; $3BA1, or $1BA1 for 224 lines
@@ -6647,8 +6963,13 @@ NoRedef7:
 EscribeSpr:
 	IFD	AMG_TMSMODES
 	BTST	#2,VDPRegs+0(PC)	; TMS9918 sprites: Amg10.asm
+	IFD	AMG_AGAL
+	NOP				; 2.2: TMS, one segment or several (AmgAgaLine.asm)
+	JMP	AmgAgaSpr
+	ELSE
 	BNE.S	AmgTmsS1
 	JMP	AmgTmsSpr
+	ENDC
 AmgTmsS1:
 	ENDC
 
@@ -7246,7 +7567,12 @@ PonePaletaMS:
 	JMP	AmgTmsPal
 AmgTmsP1:
 	ENDC
+	IFD	AMG_AGABK
+	JMP	AmgBlkPal		; 2.2: display off = the backdrop everywhere (AmgAgaBlank.asm)
+AmgBlkRet:
+	ELSE
 	LEA	VPAL,A0
+	ENDC
 	TST.B	Regs+Consola(PC)
 	BNE.S	PonePaletaGG
 
@@ -7332,8 +7658,13 @@ OUTBFb:
 	TST.B	D1
 	BMI.S	EsVDP
 	SWAP	D2
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgInBE,Ins+($BE*4)	; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	MOVE.L	#AmgOutBEa,Outs+($BE*4)
+	ELSE
 	MOVE.L	#INBE,Ins+($BE*4)
 	MOVE.L	#OUTBEa,Outs+($BE*4)
+	ENDC
 	AND.B	#$3F,D1
 	LSL.W	#8,D1
 	MOVE.B	D2,D1
@@ -7350,8 +7681,13 @@ EsVDP:
 	CMP.B	#$C0,D1
 	BCC.S	EsVPAL
 	SWAP	D2
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgInBE,Ins+($BE*4)	; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	MOVE.L	#AmgOutBEa,Outs+($BE*4)
+	ELSE
 	MOVE.L	#INBE,Ins+($BE*4)
 	MOVE.L	#OUTBEa,Outs+($BE*4)
+	ENDC
 	MOVE.W	D1,A4
 	AND.W	#$3F,D1
 	LSL.W	#8,D1
@@ -7376,7 +7712,11 @@ EsVDP:
 	CNOP	0,8
 EsVPAL:
 	SWAP	D2
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgOutBEb,Outs+($BE*4)	; 2.2: a CRAM write loads the buffer too
+	ELSE
 	MOVE.L	#OUTBEb,Outs+($BE*4)
+	ENDC
 	MOVE.L	#INBEb,Ins+($BE*4)
 	AND.W	MaskVPAL(A3),D2
 	MOVE.W	D2,DirVRAM(A3)
@@ -7389,13 +7729,38 @@ NoEsPalete:
 	RTS
 
 VDPRuts:
+	IFD	AMG_VBLONCE
+	DC.L	AmgVdpR01	; 00	2.2: an enable written while its flag is set (AmgFrame.asm)
+	IFD	AMG_AGABK
+	DC.L	AmgBlkR1	; 01	2.2: the display switched on / off in the picture (AmgAgaBlank.asm), then AmgVdpR01
+	ELSE
+	DC.L	AmgVdpR01	; 01
+	ENDC
+	ELSE
 	DC.L	VDPx	; 00
+	IFD	AMG_AGABK
+	DC.L	AmgBlkR1	; 01	2.2: as above, then VDPx
+	ELSE
 	DC.L	VDPx	; 01
+	ENDC
+	ENDC
 	DC.L	VDPx	; 02
 	DC.L	VDPx	; 03
 	DC.L	VDPx	; 04
+	IFD	AMG_AGAL
+	DC.L	AmgAgaR5	; 05	2.2: a new sprite table in the picture (AmgAgaLine.asm)
+	ELSE
 	DC.L	VDPx	; 05
+	ENDC
+	IFD	AMG_AGAP
+	DC.L	AmgAgaR6	; 06	2.2: new sprite patterns in the picture (AmgAgaLine.asm)
+	ELSE
+	IFD	AMG_RTGRP
+	DC.L	AmgRtgR6	; 06	2.2: the same on RTG (AmgRtgHsl.asm)
+	ELSE
 	DC.L	VDPx	; 06
+	ENDC
+	ENDC
 	DC.L	VDPx	; 07
 	DC.L	VDP8	; 08
 	DC.L	VDP9	; 09
@@ -7614,8 +7979,13 @@ CopperLineDos:	DC.L	CopperLine0
 TabRasRESTUno:	DC.L	TabRasREST1-2
 TabRasRESTDos:	DC.L	TabRasREST0-2
 
+	IFD	AMG_FRAME
+TabRasCMDS:	DS.B	320		; 2.2: scroll writes are logged at CurLine+1, up to 313
+TabRasDATA:	DS.L	320*2
+	ELSE
 TabRasCMDS:	DS.B	260
 TabRasDATA:	DS.L	260*2
+	ENDC
 
 		DC.L	-1	<=- No Quitar.
 TabRasREST0:	DS.L	260	--------------
@@ -7673,6 +8043,11 @@ IN05:
 
 	CNOP	0,4
 IN7E:
+	IFD	AMG_FRAME
+	MOVE.W	CurLine(A3),D1		; 2.2: the V counter from the line, by region and height
+	MOVE.B	([AmgVPtr],D1.W),D1
+	RTS
+	ENDC
 	MOVE.B	CurLine+1(A3),D1
 	RTS
 
@@ -8328,6 +8703,16 @@ Font:	INCBIN	"data/Font.raw"
 	INCLUDE	"AutoTest.asm"
 	ENDC
 	INCLUDE	"Amg10.asm"		; 1.0 additions, each behind its own AMG_ switch
+	IFD	AMG_HDRPICK
+	INCLUDE	"AmgHdr.asm"		; 2.2: console, Country Code and 50 Hz from the cartridge
+	ENDC
+	IFD	AMG_FRAME
+	INCLUDE	"AmgFrame.asm"		; 2.2: frame timing (AMG_VBLONCE, AMG_FRAME)
+	ELSE
+	IFD	AMG_VBLONCE
+	INCLUDE	"AmgFrame.asm"
+	ENDC
+	ENDC
 	IFD	AMG_RTG
 	INCLUDE	"AmgRtg.asm"		; 2.0: the RTG program's picture
 	ENDC
@@ -8608,3 +8993,33 @@ TablaGfxSpr:	DS.W	256*8
 
 	DS.B	32*16	; Seguridad!
 
+
+	IFD	AMG_SPREAD
+	INCLUDE	"AmgStack.asm"		; 2.2: the Z80 stack through the read pages; the last hunk, so
+	ENDC				; nothing else moves
+	IFD	AMG_RDAHEAD
+	INCLUDE	"AmgRdAhead.asm"		; 2.2: the VDP's read-ahead buffer; after AmgStack, so nothing
+	ENDC				; else moves
+	IFD	AMG_AGAL
+	INCLUDE	"AmgAgaLine.asm"		; 2.2: the AGA picture's moment and sprite tables; after
+	ENDC				; AmgRdAhead, so nothing else moves
+	IFD	AMG_RTGHL
+	INCLUDE	"AmgRtgHsl.asm"		; 2.2: the RTG program's horizontal scroll latch; the last
+	ENDC				; hunk, so nothing else moves
+	IFD	AMG_AGABK
+	INCLUDE	"AmgAgaBlank.asm"	; 2.2: the AGA picture with the display off; the AGA program's
+	ENDC				; last hunk, so nothing else moves
+	IFD	AMG_AGALC
+	INCLUDE	"AmgAgaLcol.asm"		; 2.2: the AGA left column and border as the backdrop; the
+	ENDC				; AGA program's last hunk, so nothing else moves
+	IFD	AMG_FZNADDR
+	INCLUDE	"AmgFznAddr.asm"		; 2.2: Load Frozen's VDP address from Regs; the last hunk, so
+	ENDC				; nothing else moves
+	IFD	AMG_STATES
+	INCLUDE	"AmgStates.asm"		; 2.2: save states, the States drawer; the last hunk, so
+	ENDC				; nothing else moves
+	INCLUDE	"AmgBorder2.asm"		; 2.2: border round 2 and the drawer follow-ups (each part behind
+					; its own switch, in last hunks of its own, so nothing else moves)
+	IFD	AMG_NOISEVISIT
+	INCLUDE	"AmgNoiseVisit.asm"	; 2.2: the noise sample after a menu visit; the last hunk, so
+	ENDC				; nothing else moves

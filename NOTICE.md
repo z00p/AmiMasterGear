@@ -1,6 +1,6 @@
 # Notice
 
-- **AmiMasterGear** is by Juan Antonio Gómez Gálvez and z00p. It is freeware by Juan Antonio Gómez Gálvez (GUS Entertainment). Version 2.1, by z00p, is a community update, made and published with his permission: Juan gave his sources to the community to use as they want.
+- **AmiMasterGear** is by Juan Antonio Gómez Gálvez and z00p. It is freeware by Juan Antonio Gómez Gálvez (GUS Entertainment). Version 2.2, by z00p, is a community update, made and published with his permission: Juan gave his sources to the community to use as they want.
 - **Icons and graphics** in Juan's original: Multivac.
 - **CD32 pad read** (in `src/Amg10.asm`, `AmgCd32read`): z00p's ReadCD32Pads with FAmiga's changes by Afrotechmods, under the MIT licence below.
 - **RTG menu kit** (`src/rtgmenu.s`, `src/rtgmenu_data.s`) and the **Pixel font** (`src/data/rmfont_*.bin`): z00p, under the same MIT licence (`src/rtgmenu.LICENSE`). The big menu's logo and pad pictures are those of Juan's original, redrawn at the menu's resolution.

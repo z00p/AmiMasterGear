@@ -790,7 +790,13 @@ AmgRtgFrame0:
 	BRA.S	.v
 .sms:	MOVE.W	D1,AmgRtgNext
 	MOVE.W	D0,AmgRtgLast
+	IFD	AMG_RTGHSL
+.v:	JSR	AmgRtgHFr		; 2.2: and no register 8 line kept yet (AmgRtgHsl.asm)
+	NOP				; (the MOVE.B's size)
+	NOP
+	ELSE
 .v:	MOVE.B	VDPRegs+9,AmgRtgVS
+	ENDC
 	MOVE.B	AmgRtgDrawNext,AmgRtgDraw
 	MOVEM.L	(SP)+,D0-D1
 .x:	RTS
@@ -846,8 +852,14 @@ AmgRtgMI:
 ; ---- one picture line. D0.W = the line. Every register used (AmgRtgMI keeps the Z80's).
 AmgRtgLine:
 	MOVE.W	D0,D7
+	IFD	AMG_RTGBD
+	JSR	AmgRtgBdLn		; 2.2: the same, then the line's border colour (AmgBorder2.asm)
+	NOP				; (LEA + BSR's size)
+	NOP
+	ELSE
 	LEA	VDPRegs,A6
 	BSR	AmgRtgPal		; the 32 colours as they are now
+	ENDC
 	BTST	#2,(A6)			; M4: Mode 4
 	IFD	AMG_RTGTMS
 	BNE.S	AmgRtgLineM4
@@ -973,8 +985,12 @@ AmgRtgBg:
 	LEA	VRAM,A0
 	LEA	AmgRtgIdx,A1
 	LEA	AmgRtgDec,A4
+	IFD	AMG_RTGHSL
+	JSR	AmgRtgHGet		; 2.2: horizontal scroll, as at the line's start (AmgRtgHsl.asm)
+	ELSE
 	MOVEQ	#0,D6			; horizontal scroll
 	MOVE.B	8(A6),D6
+	ENDC
 	BTST	#6,(A6)			; top two rows not scrolled
 	BEQ.S	.sx
 	CMP.W	#16,D7
@@ -1179,7 +1195,11 @@ AmgRtgSpr:
 .t8:	MOVE.W	D1,D0
 	LSR.W	#3,D0
 	ADD.W	D0,D3
+	IFD	AMG_RTGRP
+	JSR	AmgRtgSBt		; 2.2: as the console fetches them (AmgRtgHsl.asm)
+	ELSE
 	BTST	#2,6(A6)		; patterns from $2000
+	ENDC
 	BEQ.S	.pb
 	ADD.W	#256,D3
 .pb:	LSL.W	#5,D3
@@ -1565,7 +1585,11 @@ AmgRtgCopy:
 	SUBQ.W	#1,D0
 	BNE.S	.adv
 	DBF	D7,.ln
+	IFD	AMG_RTGBD
+	JMP	AmgRtgBdCp		; 2.2: then the border where its colour changed (AmgBorder2.asm)
+	ELSE
 	SF	AmgRtgFull
+	ENDC
 	RTS
 
 	IFD	AMG_RTGDBUF
@@ -1991,7 +2015,11 @@ AmgRtgCopyS:
 	SUBQ.W	#1,D0
 	BNE.S	.adv
 	DBF	D7,.ln
+	IFD	AMG_RTGBD
+	JMP	AmgRtgBdCp		; 2.2: then the border where its colour changed (AmgBorder2.asm)
+	ELSE
 	SF	AmgRtgFull
+	ENDC
 	RTS
 
 ; A2 = a frame line, A3 = its last copy, D3 = longs in a line less 1 -> NE: changed (or every line

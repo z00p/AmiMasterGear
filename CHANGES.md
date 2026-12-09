@@ -1,9 +1,120 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 2.2 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 2.2 (9 December 2026)
+
+Both programs. Every item is behind its own switch; `sh build.sh rel22` builds the two 2.2
+programs, `sh build.sh rel21` still the 2.1 ones byte for byte.
+
+### Frame timing
+- One frame interrupt a frame, on the line the console raises it (`AMG_VBLONCE`,
+  `src/AmgFrame.asm`). The interrupt line is level-triggered as on the console: checked every
+  line, one instruction after EI, and on a write to register 0 or 1.
+- With V.Lines Auto, the new default, the Z80 runs the console's own frame (`AMG_FRAME`): 228
+  cycles a line, 262 lines at 60 Hz and 313 at 50 Hz, with the console's V counter. Screen is
+  the console's region; the Game Gear is always the 60 Hz console. Speed Fast stays outside the
+  new timing.
+- V.Lines is a selector like Speed beside it, Auto or 289 (`AMG_VLCYCLE`); 289 is the 2.1 frame
+  exactly. Prefs from older versions load as Auto. It takes effect at Power ON and Continue.
+
+### Settings from the cartridge
+- At Insert the console and Country Code come from the cartridge (`AMG_HDRPICK`,
+  `src/AmgHdr.asm`): Cartridges > Auto-Detect Settings, on by default, kept by Save Prefs. Black
+  Sea Treasure Hunters (.gg) runs as the Master System game it is; Sukeban Deka II as Japanese.
+- A short list of Master System games that need the 50 Hz console gets Screen PAL at Insert
+  (`AMG_PALLIST`): Back to the Future Part III (Europe). That PAL is the game's (`AMG_PALTEMP`):
+  Save Prefs keeps your own Screen, and the next Insert puts it back. A Screen picked by hand is
+  yours.
+
+### Accuracy
+- The Z80 stack is read through the cartridge's banks, and a push onto ROM is lost, as on the
+  console (`AMG_SPREAD`, `src/AmgStack.asm`). Back to the Future Part III's horse and Doc draw
+  right (2.1: horse missing, dark blocks).
+- The VDP's read-ahead buffer (`AMG_RDAHEAD`, `src/AmgRdAhead.asm`): a VRAM read set-up fetches
+  the first byte and steps the address, reads return the buffered byte, writes fill it too.
+  Wolfchild's (GG) title logo draws right (2.1: red and white blobs).
+- AGA: the picture is taken at the end of the visible lines (line 168 on the Game Gear, 192 on
+  the Master System), and a sprite table moved partway down the screen takes effect from the
+  next line (`AMG_AGALINE`, `src/AmgAgaLine.asm`). Gunstar Heroes (GG) draws right on AGA (2.1:
+  garbled sprites and status bar).
+- AGA: the sprite pattern base (register 6) changed partway down the screen takes effect on the
+  line the console fetches it (`AMG_AGAR6`). Back to the Future Part III's title draws in full.
+- RTG: the horizontal scroll takes effect on the line the console latches it (`AMG_RTGHSL`,
+  `src/AmgRtgHsl.asm`), and the sprite pattern base as on AGA (`AMG_RTGR6`). Back to the Future
+  Part III: the horse's legs stay whole at the track's edge, the title's arrow draws in full.
+- AGA: lines drawn with the display switched off are the backdrop colour, as on RTG
+  (`AMG_AGABLANK`, `src/AmgAgaBlank.asm`). Sushi Nights (GG): no half-built title with a block of
+  wrong tiles.
+- Noise after a menu visit: after Esc and Continue, a new Power ON or Load State, the noise
+  channel plays the game's own noise again (`AMG_NOISEVISIT`, `src/AmgNoiseVisit.asm`). 2.0 and
+  2.1 played a duller, louder hiss until the game switched its noise type (Out Run's engine and
+  skids).
+
+### Border
+- Black Border is off by default (`AMG_BBOFF`). On a Master System the border and the column
+  some games blank at the left edge are the backdrop colour, as on a TV: on AGA
+  (`AMG_AGALCOL`, `src/AmgAgaLcol.asm`) and on RTG (`AMG_RTGBORDER`, `src/AmgBorder2.asm`),
+  line by line (`AMG_AGABDLINE` on AGA). Space Harrier's border turns from sky blue to green at
+  the horizon. On RTG only the border lines whose colour changed are redrawn: about 1% of a
+  frame at 640x480, 2% at 1080 (WinUAE).
+- The Game Gear stays black round its window, whatever Black Border (`AMG_GGBORDER`).
+- Black Border (Display menu, Amiga-B) still gives a black border. A prefs file from before 2.2
+  loads with Black Border off once (`AMG_BBONCE`); Save Prefs keeps the choice from then on.
+
+### Save states
+- "Frozen" is now "save state" (`AMG_STATES`, `src/AmgStates.asm`): Cartridges > Load State and
+  Save State, the requester titles and messages to match, "States" in the prefs window. New
+  saves are .state files with the same contents; .Frozen files load as before.
+- The requester opens in a States drawer, then a Frozen drawer if there is one, then the
+  program's drawer (`AMG_STFIRST`). Since 0.8 it never opened in Frozen (the drawer name was
+  read one field out), so older saves are most likely in the AmiMasterGear drawer itself.
+- Load State puts the VDP's address back where it was saved (`AMG_FZNADDR`,
+  `src/AmgFznAddr.asm`): a state saved while a game was loading graphics no longer writes over
+  the first tiles (Gunstar Heroes: rows of wrong tiles in the sky). It also restores the Z80's
+  flag tables correctly (`AMG_FZNFLAGS`): 0.8 corrupted them, so later arithmetic could go
+  wrong until the program was quit.
+- Project > Save Graphics' requester opens in a Battery drawer next to the program if there is
+  one, else next to the program (`AMG_BATDRW`; 0.8 looked the drawer name up one field out). Battery
+  saves (.sav) are unchanged and stay next to the cartridge.
+- Titles, About and the version string say 2.2 (`AMG_V22`).
+
+### Checked
+- On an A1200 with a PiStorm (Emu68), HDMI 1080p60 for RTG and the native output for AGA, test
+  builds 137 (RTG) and 138 (AGA), which differ from the release programs only in the title and
+  version strings: the border in Power Strike II, Shinobi World, Phantasy Star, Micro Machines
+  and Space Harrier, with Black Border on and off; the Game Gear black round its window; Save
+  State and Load State in each drawer; a battery save loaded from next to the cartridge; Out
+  Run's noise after a menu visit; the RTG border at 1280x720, 1920x1200 and Automatic, with Hard
+  and Blended scanlines; settings from the cartridge (Black Sea Treasure Hunters, Wolfchild, GG
+  Aleste 3, Sukeban Deka II, Back to the Future Part III at 50 and 60 Hz, Sonic at 60 and 50 Hz,
+  V.Lines Auto and 289); Back to the Future Part III's horse and title, Wolfchild's logo, Gunstar
+  Heroes on AGA; on AGA, Micro Machines at 50 Hz with Black Border off (titles, a boat race, the
+  Qualified screen).
+- In WinUAE, against Mesen 2 during the work: the showcase set of Master System games, the
+  115-game baseline at NTSC and PAL, the border line by line; a 2.1 prefs file loading with Black Border off once;
+  a .Frozen file from 2.1 loading; the release programs (menu, Power ON, Esc, Continue).
+- Space Harrier: the band under the horizon that stays sky blue in every fourth frame is the
+  game's own (its line interrupt runs late while it loads graphics with interrupts off); Mesen
+  and a TV show it too.
+- `sh build.sh rel21` and `rel20` still build the 2.1 and 2.0 programs byte for byte.
+
+### Known differences
+- Not modelled: the 8-sprites-a-line limit (all sprites are drawn), the VRAM window and register
+  1 changed partway down the screen (Micro Machines' top rows, The New Zealand Story's score at
+  60 Hz), register 0 changed partway down the screen.
+- Border: a backdrop change in the bottom border's own lines; AGA takes the backdrop register's
+  value once a frame.
+- AGA: an occasional one-frame black flicker during play was seen on an A1200 in 1.2 (Micro
+  Machines); not seen in 2.2's tests, cause never found. The thin line at the picture's left
+  edge on bright screens (since 1.1) is gone: the column and border are the backdrop now.
+- RTG on a PiStorm A1200: a short stall about every 1.4 seconds (55-72 ms), seen with every RTG
+  program we tried, so most likely on the graphics driver's side.
+- RTG, Double with the display at 50 Hz: about 4% of frames miss the blank (a small judder), as
+  in 2.0. At 60 Hz it is clean. Workaround: Single, or 60 Hz output.
 
 ## 2.1 (1 December 2026)
 

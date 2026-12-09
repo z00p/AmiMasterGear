@@ -14,6 +14,12 @@ AUTO_SERPER=30				; 115200 baud
 ; A0/D0 = the command line
 AutoArgs:
 	MOVEM.L	D0-D2/A0-A1,-(SP)
+	IFD	AUTOPAL
+	CLR.B	DirPrefs+$0F		; test: Screen PAL from the start (the prefs default is NTSC)
+	ENDC
+	IFD	AUTOHDROFF
+	ST	DirPrefs+$12A		; test: Cartridges > Auto-Detect Settings off from the start (2.2)
+	ENDC
 	IFD	AUTOCYCLE
 ; Several cartridges on the command line: the first now, the rest by AutoNextRom from the menu
 	LEA	AutoCmd,A1
@@ -98,7 +104,19 @@ AutoErrN:	DC.L	0
 ; After each emulated frame. The caller has saved the registers.
 AutoFrame:
 	ADDQ.L	#1,AutoFrames
+	IFD	AUTOA2CHK
+	BSR	AutoA2Frame		; test: the VDP pointer (A2) against DirVRAM
+	ENDC
+	IFD	AUTOVLOG
+	BSR	AutoVHook		; test: registers 6 and 8 logged with the line and its cycles left
+	ENDC
 	MOVE.L	AutoFrames,D0
+	IFD	AUTOSPQUIT
+	CMP.L	#AUTOSPQUIT,D0		; from this frame on: to the menu at a line end with SP in ROM
+	BNE.S	.nosq			; (Main's MiraInter)
+	ST	AutoSpArm
+.nosq:
+	ENDC
 	IFD	AUTOPAD
 ; Pad 1 buttons held over set frames (as tools/mesen_trace.lua's input=), through the keyboard
 ; state that VDPEmul ANDs into the pad each vblank, and straight into the pad for this frame.
@@ -132,6 +150,19 @@ AutoFrame:
 .nostart:
 	BSET	#7,KeyX+2(A0)		; released again: a press is an edge, as Enter gives
 .startok:
+	ENDC
+	IFD	AUTOSHOWST
+	LEA	AutoStartPlan,A1	; showcase plans: GG Start (KeyX+2 bit 7) held over from-to pairs
+	BSET	#7,KeyX+2(A0)
+.ss:	MOVE.L	(A1)+,D2
+	BEQ.S	.se
+	MOVE.L	(A1)+,D3
+	CMP.L	D2,D0
+	BCS.S	.ss
+	CMP.L	D3,D0
+	BHI.S	.ss
+	BCLR	#7,KeyX+2(A0)
+.se:
 	ENDC
 	IFD	AUTOTMS
 	MOVE.L	D0,D2			; Game Gear Start at 1000-1005 and 1240-1245
@@ -187,8 +218,16 @@ AutoFrame:
 	IFD	AUTOPREFS
 	BSR	AutoPrefsLine
 	ENDC
+	IFD	AUTOVLOG
+	BSR	AutoVLine
+	ENDC
 	IFD	AMG_RTG
 	JSR	AmgRtgAuto		; RTG test builds: the cost line and the picture (AmgRtg.asm)
+	IFD	AMG_BDTEST
+	IFD	AMG_RTGBD
+	JSR	AmgRtgBdDump		; 2.2 tests: the RTG border (AmgBorder2.asm)
+	ENDC
+	ENDC
 	ENDC
 	IFD	AUTONOHOLD
 	BRA.S	.held			; real A1200: no PC on the serial port, leave straight away
@@ -383,6 +422,9 @@ AutoGrab:
 	IFD	AMG_TICKTEST
 	JSR	bm_ticktest		; or the submenu ticks (AmgMenu.asm)
 	ELSE
+	IFD	AMG_STTEST
+	JSR	bm_sttest		; 2.2: the save state items first (AmgMenu.asm)
+	ENDC
 	JSR	bm_menutest		; or the Display menu and the prefs (AmgMenu.asm)
 	ENDC
 	ENDC
@@ -493,6 +535,18 @@ AutoNextRom:
 	BEQ.S	.none
 	CMP.B	#" ",D2
 	BLS.S	.sk
+	IFD	AMG_HDRTEST
+	IFD	AMG_PALLIST
+	CMP.B	#"!",D2			; "!<letter>": a menu action between the cartridges (AutoAct)
+	BNE.S	.rom
+	MOVE.B	(A0)+,D2
+	MOVE.L	A0,AutoCmdPtr
+	BSR	AutoAct
+	MOVE.L	AutoCmdPtr,A0
+	BRA.S	.sk
+.rom:
+	ENDC
+	ENDC
 	SUBQ.L	#1,A0
 	LEA	FileNom,A1
 	MOVE.W	#$100-2,D1
@@ -517,6 +571,387 @@ AutoNextRom:
 AutoCmdPtr:	DC.L	0
 AutoCmd:	DS.B	AUTOCMDMAX
 	CNOP	0,4
+
+	IFD	AMG_HDRTEST
+	IFD	AMG_PALLIST
+; 2.2 Screen checks (50 Hz list): "!<letter>" words between the cartridges on the command line
+; (never the first word: that one is read before the menu opens), done in the menu after the
+; previous cartridge's run, each followed by "@H !<letter> F<xx>" and AmghReport's line:
+;   !S  Project > Save Prefs, then S:AmiMasterGear.prefs read back: F = its byte $0F (Screen)
+;   !P  Screen PAL by hand, !N Screen NTSC by hand: the gadget's value and look as a click sets
+;       them (AmghScrSet), then Juan's GADGETUP handler for it from MainMenuPunts, if any
+;   !G  Power ON again (the stops from the start)
+; With AMG_VLCYCLE also:
+;   !A  V.Lines Auto by hand, !L V.Lines 289 by hand (the cycle gadget's value and look, as a
+;       click sets them)
+;   !C  Continue (the stops from the start)
+;   With AMG_SPREAD also !Z Save Frozen to RAM:AmgSp.fzn, !Y Load Frozen from it (as after the
+;   requester)
+;   and !S then also reports the file's V.Lines word ($128) and marker ($12B): "W<xxxx> K<xx>"
+; D2 = the letter.
+AutoAct:
+	MOVEM.L	D0-D7/A0-A6,-(SP)
+	MOVE.B	D2,AutoActTx+4
+	MOVE.B	#"-",AutoActTx+7
+	MOVE.B	#"-",AutoActTx+8
+	IFD	AMG_VLCYCLE
+	LEA	AutoActTx+11,A1
+	MOVE.B	#"-",(A1)+
+	MOVE.B	#"-",(A1)+
+	MOVE.B	#"-",(A1)+
+	MOVE.B	#"-",(A1)+
+	MOVE.B	#"-",AutoActTx+17
+	MOVE.B	#"-",AutoActTx+18
+	MOVEQ	#0,D1
+	CMP.B	#"A",D2
+	BEQ.S	.vl
+	MOVEQ	#1,D1
+	CMP.B	#"L",D2
+	BNE.S	.nvl
+.vl:	LEA	MainMenuPunts,A0
+	MOVE.W	#GD_Vlines,D2
+	MOVE.L	#$8008000F,D0		; GTCY_Active
+	JSR	UpdateTag
+	BRA	.rep
+.nvl:	CMP.B	#"C",D2
+	BNE.S	.nc
+	LEA	AutoActTx,A0
+	JSR	AutoPuts
+	CLR.L	AutoFrames
+	MOVE.L	#AutoStops,AutoNext
+	JSR	Continue
+	JSR	AmghReport
+	BRA	.x
+.nc:
+	ENDC
+	IFD	AMG_SPREAD
+	CMP.B	#"Z",D2
+	BEQ.S	.fz
+	CMP.B	#"Y",D2
+	BNE.S	.nfz
+.fz:	MOVE.B	D2,D7
+	LEA	FileNom,A0		; the cartridge's name kept
+	LEA	AutoFznKeep,A1
+	MOVE.W	#($208/4)-1,D0
+.k1:	MOVE.L	(A0)+,(A1)+
+	DBF	D0,.k1
+	LEA	AutoFznName(PC),A0	; as the requester would leave it
+	LEA	FileNom,A1
+.k2:	MOVE.B	(A0)+,(A1)+
+	BNE.S	.k2
+	JSR	DisMouse
+	CMP.B	#"Z",D7
+	BNE.S	.fl
+	JSR	AutoFznSaveGo		; Save Frozen after its requester (Menu)
+	BRA.S	.fk
+.fl:	JSR	AutoFznLoadGo		; Load Frozen likewise
+.fk:	LEA	AutoFznKeep,A0
+	LEA	FileNom,A1
+	MOVE.W	#($208/4)-1,D0
+.k3:	MOVE.L	(A0)+,(A1)+
+	DBF	D0,.k3
+	BRA	.rep
+.nfz:
+	IFD	AUTOSTNAME
+; test (2.2 save states, AmgStates.asm): Save / Load State as after a requester that was left at its
+; start: the drawer in prefs $200 (after AMG_DRAWERS' / AmgStDrw's check) and Insert's default name.
+;   !W  Save State there, !V Load State from there, !U Load State from there with the name's
+;   extension made ".Frozen" (a save made by 2.1 beside it). "@R ST <the name>" first.
+	CMP.B	#"W",D2
+	BEQ.S	.st
+	CMP.B	#"V",D2
+	BEQ.S	.st
+	CMP.B	#"U",D2
+	BNE	.nst
+.st:	MOVE.B	D2,D7
+	LEA	FileNom,A0		; the cartridge's name kept
+	LEA	AutoFznKeep,A1
+	MOVE.W	#($208/4)-1,D0
+.s1:	MOVE.L	(A0)+,(A1)+
+	DBF	D0,.s1
+	LEA	FileNom,A1
+	LEA	DirPrefs+$200,A0
+.s2:	MOVE.B	(A0)+,(A1)+
+	BNE.S	.s2
+	SUBQ.L	#1,A1
+	CMP.L	#FileNom,A1
+	BEQ.S	.s3			; no drawer: the name alone
+	MOVE.B	-1(A1),D0
+	CMP.B	#":",D0
+	BEQ.S	.s3
+	CMP.B	#"/",D0
+	BEQ.S	.s3
+	MOVE.B	#"/",(A1)+
+.s3:	MOVE.L	A1,A2
+	LEA	FileNomFro2,A0
+.s4:	MOVE.B	(A0)+,(A1)+
+	BNE.S	.s4
+	CMP.B	#"U",D7
+	BNE.S	.s6
+	SUBQ.L	#1,A1
+.s5:	CMP.L	A2,A1
+	BLS.S	.s6			; no dot: as it is
+	CMP.B	#".",-(A1)
+	BNE.S	.s5
+	LEA	AutoStFro(PC),A0
+.s7:	MOVE.B	(A0)+,(A1)+
+	BNE.S	.s7
+.s6:	LEA	AutoStTx(PC),A0
+	JSR	AutoPuts
+	LEA	FileNom,A0
+	JSR	AutoPuts
+	LEA	AutoNL,A0
+	JSR	AutoPuts
+	JSR	DisMouse
+	CMP.B	#"W",D7
+	BNE.S	.s8
+	JSR	AutoFznSaveGo		; Save State after its requester (Menu)
+	BRA.S	.s9
+.s8:	JSR	AutoFznLoadGo		; Load State likewise
+.s9:	LEA	AutoFznKeep,A0
+	LEA	FileNom,A1
+	MOVE.W	#($208/4)-1,D0
+.s10:	MOVE.L	(A0)+,(A1)+
+	DBF	D0,.s10
+	BRA	.rep
+.nst:
+	ENDC
+	IFD	AUTOBD2
+; test (border round 2, AmgBorder2.asm): "!B" prints "@R BP <prefs $09> <$12B> <CheckId> <SRAM's
+; sum> [$200] [$300]"; "!K" Save Battery (made to write: CheckId changed first), "!J" Load
+; Battery; both print "@R BT <FileNomSav>" first.
+	CMP.B	#"B",D2
+	BEQ.S	.bp
+	CMP.B	#"K",D2
+	BEQ.S	.bt
+	CMP.B	#"J",D2
+	BNE	.nbt
+.bt:	MOVE.B	D2,D7
+	LEA	AutoBtTx(PC),A0
+	JSR	AutoPuts
+	LEA	FileNomSav,A0
+	JSR	AutoPuts
+	LEA	AutoNL,A0
+	JSR	AutoPuts
+	CMP.B	#"K",D7
+	BNE.S	.bj
+	NOT.L	CheckId
+	JSR	SaveBatt
+	BRA	.rep
+.bj:	JSR	ReadBatt
+	BRA	.rep
+.bp:	LEA	AutoActBuf,A1
+	MOVE.L	#"@R B",(A1)+
+	MOVE.W	#"P ",(A1)+
+	MOVE.B	DirPrefs+$09,D0
+	BSR	.hx
+	MOVE.B	#" ",(A1)+
+	MOVE.B	DirPrefs+$12B,D0
+	BSR	.hx
+	MOVE.B	#" ",(A1)+
+	MOVE.L	CheckId,D3
+	BSR	.hx4
+	MOVE.B	#" ",(A1)+
+	JSR	CalChecksum
+	MOVE.L	D2,D3
+	BSR	.hx4
+	MOVE.B	#" ",(A1)+
+	MOVE.B	#"[",(A1)+
+	LEA	DirPrefs+$200,A0
+.b1:	MOVE.B	(A0)+,(A1)+
+	BNE.S	.b1
+	MOVE.B	#"]",-1(A1)
+	MOVE.B	#" ",(A1)+
+	MOVE.B	#"[",(A1)+
+	LEA	DirPrefs+$300,A0
+.b2:	MOVE.B	(A0)+,(A1)+
+	BNE.S	.b2
+	MOVE.B	#"]",-1(A1)
+	MOVE.B	#10,(A1)+
+	CLR.B	(A1)
+	LEA	AutoActBuf,A0
+	JSR	AutoPuts
+	BRA	.rep
+.hx4:	MOVEQ	#4-1,D4			; D3.L in hex
+.h4:	ROL.L	#8,D3
+	MOVE.B	D3,D0
+	BSR	.hx
+	DBF	D4,.h4
+	RTS
+.nbt:
+	ENDC
+	CMP.B	#"D",D2
+	BNE.S	.nd
+	BSR	AutoDump		; "!D": the core's state to GB:fzdA.bin, fzdB.bin, ...
+	IFD	AUTOA2CHK
+	BSR	AutoA2Print		; test: the VDP pointer ring
+	ENDC
+	BRA	.rep
+.nd:
+	ENDC
+	CMP.B	#"S",D2
+	BNE	.scr
+	JSR	SavePrefs
+	MOVE.L	#NOMPREFS,D1
+	MOVE.L	#1005,D2
+	JSR	OpenFile
+	TST.L	D0
+	BEQ	.rep
+	MOVE.L	#AutoActBuf,D2
+	IFD	AMG_VLCYCLE
+	MOVE.L	#$130,D3
+	ELSE
+	MOVEQ	#16,D3
+	ENDC
+	JSR	ReadFile
+	JSR	CloseFile
+	IFD	AMG_VLCYCLE
+	LEA	AutoActTx+11,A1
+	MOVE.B	AutoActBuf+$128,D0
+	BSR.S	.hx
+	MOVE.B	AutoActBuf+$129,D0
+	BSR.S	.hx
+	LEA	AutoActTx+17,A1
+	MOVE.B	AutoActBuf+$12B,D0
+	BSR.S	.hx
+	ENDC
+	MOVE.B	AutoActBuf+$0F,D0
+	MOVEQ	#$F,D1
+	AND.B	D0,D1
+	MOVE.B	.dig(PC,D1.W),AutoActTx+8
+	LSR.B	#4,D0
+	AND.W	#$F,D0
+	MOVE.B	.dig(PC,D0.W),AutoActTx+7
+	IFD	AMG_VLCYCLE
+	BRA	.rep
+	ELSE
+	BRA.S	.rep
+	ENDC
+.dig:	DC.B	"0123456789ABCDEF"
+	IFD	AMG_VLCYCLE
+.hx:	MOVEQ	#0,D1
+	MOVE.B	D0,D1
+	LSR.B	#4,D1
+	MOVE.B	.dig(PC,D1.W),(A1)+
+	MOVEQ	#$F,D1
+	AND.B	D0,D1
+	MOVE.B	.dig(PC,D1.W),(A1)+
+	RTS
+	ENDC
+.scr:	MOVEQ	#0,D1
+	CMP.B	#"P",D2
+	BEQ.S	.set
+	MOVEQ	#1,D1
+	CMP.B	#"N",D2
+	BNE.S	.go
+.set:	JSR	AmghScrSet
+	LEA	MainMenuPunts,A1
+.t:	MOVE.L	(A1)+,D0
+	MOVE.L	(A1)+,D3
+	BEQ.S	.rep
+	CMP.L	#GD_ScrMode,D0
+	BNE.S	.t
+	MOVE.L	D3,A2
+	JSR	(A2)
+	BRA.S	.rep
+.go:	CMP.B	#"G",D2
+	BNE.S	.rep
+	LEA	AutoActTx,A0
+	JSR	AutoPuts
+	CLR.L	AutoFrames
+	MOVE.L	#AutoStops,AutoNext
+	JSR	PowerON
+	JSR	AmghReport
+	BRA.S	.x
+.rep:	LEA	AutoActTx,A0
+	JSR	AutoPuts
+	JSR	AmghReport
+.x:	MOVEM.L	(SP)+,D0-D7/A0-A6
+	RTS
+	IFD	AMG_VLCYCLE
+AutoActTx:	DC.B	"@H !- F-- W---- K--",10,0
+	CNOP	0,4
+AutoActBuf:	DS.B	$130
+	IFD	AMG_SPREAD
+AutoFznName:	DC.B	"RAM:AmgSp.fzn",0
+	IFD	AUTOSTNAME
+AutoStTx:	DC.B	"@R ST ",0
+	IFD	AUTOBD2
+AutoBtTx:	DC.B	"@R BT ",0
+	EVEN
+	ENDC
+AutoStFro:	DC.B	".Frozen",0
+	ENDC
+	CNOP	0,4
+AutoFznKeep:	DS.B	$208
+
+; "!D" (follow-up, 7 Dec 2026: Gunstar after Load Frozen): the emulator's state as it is in the
+; menu, region by region (an 8-byte header each: tag, length), to GB:fzdA.bin, then B, C, ...
+AutoDump:
+	MOVEM.L	D0-D7/A0-A6,-(SP)
+	MOVE.L	#AutoDumpName,D1
+	MOVE.L	#1006,D2		; MODE_NEWFILE
+	JSR	OpenFile
+	TST.L	D0
+	BEQ.S	.x
+	LEA	AutoDumpTab,A2
+.n:	MOVE.L	(A2)+,D0
+	BEQ.S	.c
+	MOVE.L	D0,AutoDumpHdr
+	MOVE.L	(A2)+,D4
+	MOVE.L	(A2)+,D5
+	MOVE.L	D5,AutoDumpHdr+4
+	MOVE.L	#AutoDumpHdr,D2
+	MOVEQ	#8,D3
+	JSR	WriteFile
+	MOVE.L	D4,D2
+	MOVE.L	D5,D3
+	JSR	WriteFile
+	BRA.S	.n
+.c:	JSR	CloseFile
+	ADDQ.B	#1,AutoDumpName+6
+.x:	MOVEM.L	(SP)+,D0-D7/A0-A6
+	RTS
+AutoDumpName:	DC.B	"GB:fzdA.bin",0
+	CNOP	0,4
+AutoDumpHdr:	DS.L	2
+AutoDumpTab:
+	DC.L	"A3  ",Regs-$60,$1260	; -$60(A3) to TabRedef's end
+	DC.L	"DBG ",Debug,PCReg+4-Debug
+	DC.L	"VREG",VDPRegs,$80
+	DC.L	"INS ",Ins,$400
+	DC.L	"OUTS",Outs,$400
+	DC.L	"VPAL",VPAL,$40
+	DC.L	"VPOL",VPOL,$40
+	DC.L	"VRAM",VRAM,$4000
+	DC.L	"IRAM",IRAM,$4000
+	DC.L	"PSG ",PSG_Tab,16
+	DC.L	"RASC",TabRasRGBcnt,4
+	DC.L	"PANT",PantAnt,32*32*2
+	DC.L	"HIDE",TabHideSpr,32*32
+	DC.L	"BORG",TabBorGfx,32
+	DC.L	"GFXF",PantGfxFast,32*256*4*2
+	IFD	AMG_FRAME
+	DC.L	"FRM ",AmgVPtr,AmgFrmTabs+1-AmgVPtr
+	ENDC
+	IFD	AMG_AGAL
+	DC.L	"AGAL",AmgAgaNext,AmgAgaSeg+4*AMGAL_MAX-AmgAgaNext
+	ENDC
+	IFD	AMG_AGABK
+	DC.L	"BLK ",AmgBlkRegs,AmgBlkOn+1-AmgBlkRegs
+	ENDC
+	IFD	AMG_RTGHL
+	DC.L	"HSL ",AmgRtgHWl,AmgRtgS0+1-AmgRtgHWl
+	ENDC
+	DC.L	0
+	ENDC
+	ELSE
+AutoActTx:	DC.B	"@H !- F--",10,0
+	CNOP	0,4
+AutoActBuf:	DS.B	16
+	ENDC
+	ENDC
+	ENDC
 	ENDC
 
 	IFD	AUTOSCR
@@ -628,6 +1063,125 @@ AutoBlankText:	DC.B	"@R BLK"
 AutoBlanks:	DC.L	0,0,0
 	ENDC
 
+	IFD	AUTOVLOG
+; Test (2.2 BTTF traces): VDPRuts entries 6 and 8 go through a logger that keeps register, value,
+; CurLine and the line's Z80 cycles left ((A3) at the OUT) for the writes since the last frame
+; step, then runs the entry's own routine. "@R VL rr vv llll cccc ..." at every stop. The entries
+; are taken over at the first frame step (Main has set entry 8 by then).
+AutoVHook:
+	MOVE.L	VDPRuts+6*4,D1
+	CMP.L	#AutoVL6,D1
+	BEQ.S	.hooked
+	MOVE.L	D1,AutoVO6
+	MOVE.L	#AutoVL6,VDPRuts+6*4
+	MOVE.L	VDPRuts+8*4,AutoVO8
+	MOVE.L	#AutoVL8,VDPRuts+8*4
+	IFD	AUTOBFLOG
+	MOVE.L	Outs+$BF*4,AutoVOBF	; follow-up: every control-port byte too (Space Harrier trace)
+	MOVE.L	#AutoVLBF,Outs+$BF*4
+	ENDC
+.hooked:
+	MOVE.L	AutoNext,A0		; a stop frame: kept for AutoVLine, which empties it
+	MOVE.L	AutoFrames,D1
+	CMP.L	(A0),D1
+	BEQ.S	.keep
+	MOVE.L	#AutoVBuf,AutoVPtr	; else only this frame's writes
+.keep:	RTS
+
+; VDPRuts convention: D1.L = the register, D2's low byte the value, D1 and A4 free, no stack.
+	CNOP	0,4
+AutoVL6:
+	MOVE.L	AutoVPtr,A4
+	CMP.L	#AutoVEnd,A4
+	BCC.S	.f
+	MOVE.B	D1,(A4)+
+	MOVE.B	D2,(A4)+
+	MOVE.W	CurLine(A3),(A4)+
+	MOVE.W	(A3),(A4)+
+	MOVE.L	A4,AutoVPtr
+.f:	MOVE.L	AutoVO6,A4
+	JMP	(A4)
+	CNOP	0,4
+AutoVL8:
+	MOVE.L	AutoVPtr,A4
+	CMP.L	#AutoVEnd,A4
+	BCC.S	.f
+	MOVE.B	D1,(A4)+
+	MOVE.B	D2,(A4)+
+	MOVE.W	CurLine(A3),(A4)+
+	MOVE.W	(A3),(A4)+
+	MOVE.L	A4,AutoVPtr
+.f:	MOVE.L	AutoVO8,A4
+	JMP	(A4)
+
+	IFD	AUTOBFLOG
+; port $BF (an OUT's handler, JSR'd from the instruction: D1.B the value; A4 free as in EsVDP,
+; no stack: A7 is the Z80 page pointer, the JSR's slot is the only one)
+	CNOP	0,4
+AutoVLBF:
+	MOVE.L	AutoVPtr,A4
+	CMP.L	#AutoVEnd,A4
+	BCC.S	.f
+	MOVE.B	#$BF,(A4)+
+	MOVE.B	D1,(A4)+
+	MOVE.W	CurLine(A3),(A4)+
+	MOVE.W	(A3),(A4)+
+	MOVE.L	A4,AutoVPtr
+.f:	MOVE.L	AutoVOBF,A4
+	JMP	(A4)
+AutoVOBF:	DC.L	0
+	ENDC
+; at a stop: the log as "@R VL ..." lines of 8 entries, then emptied
+AutoVLine:
+	MOVEM.L	D0-D3/A0-A2,-(SP)
+	LEA	AutoVBuf,A2
+.line:	CMP.L	AutoVPtr,A2
+	BCC.S	.done
+	LEA	AutoVTx+6,A1
+	MOVEQ	#8-1,D3
+.ent:	CMP.L	AutoVPtr,A2
+	BCC.S	.end
+	MOVE.B	(A2)+,D0
+	BSR.S	.h2
+	MOVE.B	(A2)+,D0
+	BSR.S	.h2
+	MOVE.W	(A2)+,D0
+	BSR.S	.h4
+	MOVE.W	(A2)+,D0
+	BSR.S	.h4
+	DBF	D3,.ent
+.end:	MOVE.B	#10,(A1)+
+	CLR.B	(A1)
+	LEA	AutoVTx,A0
+	BSR	AutoPuts
+	BRA.S	.line
+.done:	MOVE.L	#AutoVBuf,AutoVPtr
+	MOVEM.L	(SP)+,D0-D3/A0-A2
+	RTS
+.h4:	ROR.W	#8,D0
+	BSR.S	.h2n
+	ROR.W	#8,D0
+.h2:	BSR.S	.h2n
+	MOVE.B	#" ",(A1)+
+	RTS
+.h2n:	MOVE.B	D0,D1
+	LSR.B	#4,D1
+	BSR.S	.nib
+	MOVE.B	D0,D1
+.nib:	AND.W	#$F,D1
+	MOVE.B	.dig(PC,D1.W),(A1)+
+	RTS
+.dig:	DC.B	"0123456789ABCDEF"
+AutoVTx:	DC.B	"@R VL "
+	DS.B	8*16+4
+	CNOP	0,4
+AutoVO6:	DC.L	0
+AutoVO8:	DC.L	0
+AutoVPtr:	DC.L	AutoVBuf
+AutoVBuf:	DS.B	6*200
+AutoVEnd:
+	ENDC
+
 	IFD	AUTOPREFS
 ; Prefs checks: "@R PRF" and DirPrefs $08-$0B, $0C-$0F, $1C-$1F, $1F8-$1FB, $1FC-$1FF in hex,
 ; at every stop (the prefs as the program uses them after LoadPrefs).
@@ -662,10 +1216,33 @@ AutoPrefsText:	DC.B	"@R PRF"
 
 AutoFrames:	DC.L	0
 AutoNext:	DC.L	AutoStops
+	IFD	AUTOSPQUIT
+AutoSpArm:	DC.B	0
+	CNOP	0,4
+	ENDC
+	IFD	AUTOSHOW
+; Showcase round (7 Dec 2026): AutoStops and AutoPadPlan (with AUTOPAD) from build/showplan.i,
+; one plan a game (build/showcase-ev/plans.py; show.py there writes it before each build)
+	INCLUDE	"showplan.i"
+	ELSE
+	IFD	AUTOBTTF
+; Back to the Future Part III (Europe) at PAL into gameplay, the story screens passed with button 1
+; (with AUTOPAD): the stack fix's check (AMG_SPREAD, docs/timing-research.md section 12)
+	IFD	AUTOSPQUIT
+; AUTOSPQUIT=<frame>: back to the menu at the first line end from that frame on with SP in ROM
+; (the horse upload, Main's MiraInter), then "!Z" / "!Y" / "!C": the first stops after Continue
+; show the upload finished from where it stopped; Continue's run quits again at the same frame
+AutoStops:	DC.L	1,2,3,30,2500,2600,99999,0	; (99999: the quit ends each run)
+	ELSE
+AutoStops:	DC.L	1800,2100,2500,2600,2800,3000,0
+	ENDC
+AutoPadPlan:	DC.L	1900,1905,$10, 2300,2305,$10, 2700,2705,$10, 0
+	ELSE
 	IFD	AUTOOPT
 ; RTG option costs (AmgRtg.asm): two stops 150 frames apart; no RTG drawing before AUTOOPT - 50
 AutoStops:	DC.L	AUTOOPT,AUTOOPT+150,0
 	ELSE
+
 	IFD	AUTOPREFS
 AutoStops:	DC.L	100,0			; prefs checks: one stop
 	ELSE
@@ -698,7 +1275,19 @@ AutoStops:	DC.L	300,560,800,1040,1280,1520,0
 	IFD	AUTOEARLY
 AutoStops:	DC.L	1,2,3,4,8,12,14,16,20,40,80,160,300,0	; start-up traces
 	ELSE
+	IFD	AUTOWOLFQ
+; Wolfchild with Save / Load Frozen (AUTOCYCLE "!Z" / "!Y" / "!C"): the run leaves at frame
+; AUTOWOLFQ, in the middle of the logo's build-up; after Continue the first stops show the rest
+AutoStops:	DC.L	1,2,3,30,60,AUTOWOLFQ,0
+	ELSE
+	IFD	AUTOWOLF
+; Wolfchild (Europe) (GG): the title logo, built up from frame ~1400 (2.2 read-ahead buffer,
+; AmgRdAhead.asm); Mesen's frames for it in build/coach-evidence/wolf (t-f1500 ...)
+AutoStops:	DC.L	1440,1500,1800,2100,2400,0
+	ELSE
 AutoStops:	DC.L	300,600,1200,1800,0
+	ENDC
+	ENDC				; (AUTOWOLFQ)
 	ENDC
 	ENDC
 	ENDC
@@ -710,6 +1299,10 @@ AutoStops:	DC.L	300,600,1200,1800,0
 	ENDC				; (AUTOOPT)
 	IFD	AUTOPAD
 ; from, to (frames), bits of port $DC pressed: bit 4 button 1, bit 5 button 2
+	IFD	AUTOCAND
+; the 50 Hz candidates as tools/timing_cand.lua presses them in Mesen: button 1 for 6 frames
+AutoPadPlan:	DC.L	400,406,$10, 700,706,$10, 1000,1006,$10, 1300,1306,$10, 1500,1506,$10, 0
+	ELSE
 	IFD	AUTOTMS
 AutoPadPlan:	DC.L	400,405,$10, 640,645,$10, 880,885,$10, 1120,1125,$10, 1360,1365,$10, 0
 	ELSE
@@ -745,6 +1338,9 @@ AutoPadPlan:	DC.L	320,330,$20, 700,710,$10, 0
 	ENDC
 	ENDC
 	ENDC
+	ENDC				; (AUTOCAND)
+	ENDC				; (AUTOBTTF)
+	ENDC				; (AUTOSHOW)
 AutoMark:	DC.B	"@F"
 AutoDigits:	DC.B	"0000",10,0
 AutoStartText:	DC.B	"@START",10,0
@@ -763,3 +1359,137 @@ AutoLine:	DC.B	"@R "
 	ENDC
 AutoFailed:	DC.B	0
 	CNOP	0,4
+	IFD	AUTOA2CHK
+; Test (follow-up job 3, Gunstar's sky after Load Frozen): Load Frozen rebuilds the VDP data
+; pointer A2 from DirVRAM. A ring of the last 16 control port writes and the frame steps (each:
+; frame, CurLine, (A3), value, kind (00 frame step, 01 $BF write), port $BE's handler mode
+; (01 VRAM), A2 - VRAM, DirVRAM; A2 checked before v0.8's handler), printed by "!D" as
+; "@R A2 ..." lines, the last one Debug's A2 (as Esc left it).
+AutoA2Frame:
+	MOVEM.L	D0-D2/A0-A2,-(SP)
+	CMP.L	#AutoA2BF,Outs+$BF*4
+	BEQ.S	.hk
+	MOVE.L	Outs+$BF*4,AutoA2OBF
+	MOVE.L	#AutoA2BF,Outs+$BF*4
+.hk:	LEA	Regs,A0
+	MOVE.L	AutoA2Ptr,A1
+	MOVE.L	AutoFrames,(A1)+
+	MOVE.W	CurLine(A0),(A1)+
+	MOVE.W	(A0),(A1)+
+	CLR.B	(A1)+
+	CLR.B	(A1)+
+	SF	(A1)
+	CMP.L	#AmgOutBEa,Outs+$BE*4
+	BNE.S	.m
+	ST	(A1)
+.m:	ADDQ.W	#2,A1
+	MOVE.L	Bufer+10*4(A0),D0
+	SUB.L	#VRAM,D0
+	MOVE.W	D0,(A1)+
+	MOVE.W	DirVRAM(A0),(A1)+
+	CMP.L	#AutoA2End,A1
+	BCS.S	.s
+	LEA	AutoA2Ring,A1
+.s:	MOVE.L	A1,AutoA2Ptr
+	MOVEM.L	(SP)+,D0-D2/A0-A2
+	RTS
+; port $BF (JSR'd from the OUT: D1.B the value, A4 free, no stack: A7 is the Z80 page pointer)
+	CNOP	0,4
+AutoA2BF:
+	MOVE.L	AutoA2Ptr,A4
+	MOVE.L	AutoFrames,(A4)+
+	MOVE.W	CurLine(A3),(A4)+
+	MOVE.W	(A3),(A4)+
+	MOVE.B	D1,(A4)+
+	MOVE.B	#1,(A4)+
+	SF	(A4)
+	CMP.L	#AmgOutBEa,Outs+$BE*4
+	BNE.S	.m
+	ST	(A4)
+.m:	ADDQ.W	#2,A4
+	MOVE.L	A2,(A4)
+	SUB.L	#VRAM,(A4)
+	MOVE.W	2(A4),(A4)+
+	MOVE.W	DirVRAM(A3),(A4)+
+	CMP.L	#AutoA2End,A4
+	BCS.S	.s
+	LEA	AutoA2Ring,A4
+.s:	MOVE.L	A4,AutoA2Ptr
+	MOVE.L	AutoA2OBF,A4
+	JMP	(A4)
+; "!D": the ring, oldest first, then Debug's A2
+AutoA2Print:
+	MOVEM.L	D0-D3/A0-A2,-(SP)
+	MOVE.L	AutoA2Ptr,A2
+	MOVEQ	#16-1,D3
+.e:	LEA	AutoA2Tx+6,A1
+	MOVE.L	(A2)+,D1
+	BSR	AutoA2H8
+	MOVE.W	(A2)+,D0
+	BSR	AutoA2H4
+	MOVE.W	(A2)+,D0
+	BSR	AutoA2H4
+	MOVE.W	(A2)+,D0
+	BSR	AutoA2H4
+	MOVE.W	(A2)+,D0
+	BSR	AutoA2H4
+	MOVE.W	(A2)+,D0
+	BSR	AutoA2H4
+	MOVE.W	(A2)+,D0
+	BSR	AutoA2H4
+	BSR	AutoA2Out
+	CMP.L	#AutoA2End,A2
+	BCS.S	.n
+	LEA	AutoA2Ring,A2
+.n:	DBF	D3,.e
+	LEA	AutoA2Tx+6,A1
+	MOVE.L	#$EEEEEEEE,D1
+	BSR	AutoA2H8
+	LEA	Regs,A0
+	MOVE.W	CurLine(A0),D0
+	BSR	AutoA2H4
+	MOVE.W	(A0),D0
+	BSR	AutoA2H4
+	MOVEQ	#0,D0
+	BSR	AutoA2H4
+	MOVE.L	Outs+$BE*4,D1
+	BSR	AutoA2H8
+	MOVE.L	Debug+10*4,D0
+	SUB.L	#VRAM,D0
+	BSR	AutoA2H4
+	MOVE.W	DirVRAM(A0),D0
+	BSR	AutoA2H4
+	BSR	AutoA2Out
+	MOVEM.L	(SP)+,D0-D3/A0-A2
+	RTS
+AutoA2Out:
+	MOVE.B	#10,(A1)+
+	CLR.B	(A1)
+	LEA	AutoA2Tx,A0
+	BRA	AutoPuts
+AutoA2H8:
+	SWAP	D1
+	MOVE.W	D1,D0
+	BSR.S	AutoA2H4
+	SWAP	D1
+	MOVE.W	D1,D0
+AutoA2H4:
+	MOVEQ	#4-1,D2
+.n:	ROL.W	#4,D0
+	MOVE.W	D0,-(SP)
+	AND.W	#$F,D0
+	MOVE.B	AutoA2Dig(PC,D0.W),(A1)+
+	MOVE.W	(SP)+,D0
+	DBF	D2,.n
+	MOVE.B	#" ",(A1)+
+	RTS
+AutoA2Dig:	DC.B	"0123456789ABCDEF"
+	CNOP	0,4
+AutoA2OBF:	DC.L	0
+AutoA2Ptr:	DC.L	AutoA2Ring
+AutoA2Ring:	DS.B	16*16
+AutoA2End:
+AutoA2Tx:	DC.B	"@R A2 "
+	DS.B	64
+	CNOP	0,4
+	ENDC

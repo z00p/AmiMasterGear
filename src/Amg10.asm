@@ -270,6 +270,19 @@ AmgCmPC:
 
 	CNOP	0,4
 AmgCmOps:
+	IFD	AMG_SPREAD
+; 2.2 (AmgStack.asm): the same handlers and Sega registers, then SP follows the bank
+	DC.W	$32
+	DC.L	AmgSpCmLDMA,LDMA
+	DC.W	$77
+	DC.L	AmgSpCmLDHLA,LDHLA
+	DC.W	$02
+	DC.L	AmgSpCmLDBCA,LDBCA
+	DC.W	$12
+	DC.L	AmgSpCmLDDEA,LDDEA
+	DC.W	-1
+AmgCmSega:	DC.L	AmgSpFFFC,AmgSpFFFD,AmgSpFFFE,AmgSpFFFF
+	ELSE
 	DC.W	$32
 	DC.L	AmgCmLDMA,LDMA
 	DC.W	$77
@@ -280,6 +293,7 @@ AmgCmOps:
 	DC.L	AmgCmLDDEA,LDDEA
 	DC.W	-1
 AmgCmSega:	DC.L	FFFC,FFFD,FFFE,FFFF
+	ENDC
 AmgCmNone:	DC.L	MapRET,MapRET,MapRET,MapRET
 AmgCodies:	DC.B	0
 AmgCmSlot:	DC.B	0
@@ -344,6 +358,12 @@ AmgScrTitle:	AMGBUILD
 AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
 	ELSE
+	IFD	AMG_V22			; the 2.2 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 2.2",0
+AmgSTitle:	DC.B	"AmiMasterGear 2.2.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 2.2",0
+AmgScrTitle:	DC.B	"AmiMasterGear 2.2 Screen.",0
+	ELSE
 	IFD	AMG_V21			; the 2.1 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 2.1",0
 AmgSTitle:	DC.B	"AmiMasterGear 2.1.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
@@ -377,10 +397,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V22
+AmgAb0:		DC.B	"AmiMasterGear 2.2",0
 	ELSE
 	IFD	AMG_V21
 AmgAb0:		DC.B	"AmiMasterGear 2.1",0
@@ -395,6 +419,7 @@ AmgAb0:		DC.B	"AmiMasterGear 1.3",0
 AmgAb0:		DC.B	"AmiMasterGear 1.2",0
 	ELSE
 AmgAb0:		DC.B	"AmiMasterGear 1.1",0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -436,12 +461,23 @@ AmgBuscaFix:
 ; "Frozen" by default, next to the program). When a drawer isn't there, ASL showed the volume list;
 ; now it starts in the program's own drawer (PROGDIR:) instead. Battery and frozen files are saved
 ; beside the cartridge, so nothing is written here. Called before the requesters are made.
+; (Found in 2.2: Juan's defaults hold "Frozen" at $202, not $200, so the second name is empty
+; and its Lock is the current directory's: AMG_STATES' AmgStDrw (AmgStates.asm) handles it.)
 AmgDrawers:
 	MOVEM.L	D0-D2/A0-A1/A6,-(SP)
 	LEA	DirPrefs+$20,A0
 	BSR.S	.one
+	IFD	AMG_STATES
+	IFD	AMG_BATDRW
+	JSR	AmgBatDrw		; 2.2: AmgStDrw, then the Save VRAM requester's drawer (AmgBorder2.asm)
+	ELSE
+	JSR	AmgStDrw		; 2.2: the States drawer, or an existing Frozen one (AmgStates.asm)
+	ENDC
+	NOP
+	ELSE
 	LEA	DirPrefs+$200,A0
 	BSR.S	.one
+	ENDC
 	MOVEM.L	(SP)+,D0-D2/A0-A1/A6
 	RTS
 .one:	MOVE.L	A0,-(SP)
@@ -776,7 +812,11 @@ AmgPortMirror:
 	MOVE.L	#AmgOutData,(A1)
 	BRA.S	.n
 .ctl:	MOVE.L	#INBF,(A0)		; odd: control and status
+	IFD	AMG_RDAHEAD
+	MOVE.L	#AmgOutBF,(A1)		; 2.2: the read-ahead buffer (AmgRdAhead.asm)
+	ELSE
 	MOVE.L	#OUTBF,(A1)
+	ENDC
 	BRA.S	.n
 .pads:	MOVE.L	#INJ0,(A0)		; $C0-$FF reads: pads
 	BTST	#0,D0
@@ -1957,6 +1997,9 @@ AmgPsgWhite:	DS.B	AMG_PSGWHITE
 ; Cost per frame: one test. The change itself redraws the whole background.
 
 AmgM224Frame:
+	IFD	AMG_FRAME
+	JSR	AmgFrameVSel		; 2.2: the V counter's table for this frame's height (AmgFrame.asm)
+	ENDC
 	MOVEQ	#0,D0
 	MOVE.B	VDPRegs+0,D1
 	AND.B	#$06,D1			; M4 and M2
@@ -1987,6 +2030,13 @@ AmgM224Set:
 	DBF	D1,.cp
 
 ; v0.8's line table from line 192 to 254 (MiraInter: one entry for each line as it starts)
+	IFD	AMG_FRAME
+	IFD	AMG_AGAL
+	JSR	AmgAgaTab		; 2.2: AmgFrameTab, then the AGA draw line (AmgAgaLine.asm)
+	ELSE
+	JSR	AmgFrameTab		; 2.2: the table by height and the console's frame (AmgFrame.asm)
+	ENDC
+	ELSE
 	LEA	JumpCurLine+(192*4),A0
 	TST.B	D0
 	BNE.S	.j224
@@ -2008,6 +2058,7 @@ AmgM224Set:
 .j4:	MOVE.L	#MiraInterBuc2,(A0)+
 	DBF	D1,.j4
 .jok:
+	ENDC
 
 ; the copper list's header: show-fps strip, colours and the jump to the line list, before the picture
 	MOVE.W	AmgTop,D1		; the picture's first Amiga line: $3B or $1B
@@ -2096,7 +2147,11 @@ AmgM224Set:
 
 ; flags left by another height's lines past the last one
 	LEA	TabRasCMDS+192,A0
+	IFD	AMG_FRAME
+	MOVEQ	#(320-192)-1,D1		; 2.2: the table's 320 lines
+	ELSE
 	MOVEQ	#(260-192)-1,D1
+	ENDC
 .cmd:	CLR.B	(A0)+
 	DBF	D1,.cmd
 
@@ -2175,5 +2230,9 @@ AmgOldPrefs:
 	ST	DirPrefs+$1D
 	MOVE.L	#"AmiM",DirPrefs+$1F8
 	MOVE.L	#"Gv12",DirPrefs+$1FC
-.new:	RTS
+.new:
+	IFD	AMG_FRAME
+	JSR	AmgFrmPrefsUp		; 2.2: V.Lines from a file saved before 2.2's frame timing = Auto
+	ENDC
+	RTS
 	ENDC

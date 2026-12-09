@@ -1,10 +1,10 @@
 # AmiMasterGear
 
-**AmiMasterGear 2.1, community version** (1 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiMasterGear/releases) page.
+**AmiMasterGear 2.2, community version** (9 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiMasterGear/releases) page.
 
 AmiMasterGear is a Sega Master System and Game Gear emulator for AGA Amigas and Picasso96
 graphics boards, in 68020 assembly, by Juan Antonio Gómez Gálvez and z00p. It plays `.sms` and
-`.gg` cartridge images with sound, battery saves, frozen games (snapshots) and CD32 pads. While
+`.gg` cartridge images with sound, battery saves, save states (frozen games in older versions) and CD32 pads. While
 a game runs it takes over the machine.
 
 No games are included. Bring cartridge images you may legally have.
@@ -23,13 +23,16 @@ program: the game on a Picasso96 screen for PiStorm-class machines, a big 1080p 
 seven scanline settings and double buffering. Version 2.1 lets the RTG program play in a screen mode of
 the user's choice, draws the TMS9918 picture modes on RTG (Black Sea Treasure Hunters), adds a Display
 menu, tidies the big menu and fixes the menu's submenu ticks and the Game Gear / Master System selector
-in both programs. What changed is in [CHANGES.md](CHANGES.md).
+in both programs. Version 2.2 runs the console's own frame timing, takes the console and region from
+the cartridge, draws the Master System's border in the game's backdrop colour (Black Border off by
+default), renames frozen games to save states and fixes Back to the Future Part III, Wolfchild, Gunstar
+Heroes on AGA, Sushi Nights and the noise after a menu visit. What changed is in [CHANGES.md](CHANGES.md).
 
 ## Running it
 
 The release archive holds the AmiMasterGear drawer: the two programs, `AGA` (Juan's AGA
 display) and `RTG` (Picasso96), a sample `AmiMasterGear.config` for RTG, a Cartridges drawer (where
-Insert opens, with the pad test cartridges PadTest.sms and PadTest.gg), a Frozen drawer,
+Insert opens, with the pad test cartridges PadTest.sms and PadTest.gg), a States drawer,
 `ReadMe.txt`, `AmiMasterGear.guide`, `CHANGES.txt` and `NOTICE.txt`. The manual is
 [docs/package/ReadMe.txt](docs/package/ReadMe.txt): requirements, keys and pads, saves and
 the limits.
@@ -45,10 +48,11 @@ picture.
 - Assembler: [vasm](http://sun.hasenbraten.de/vasm/), the 68k Motorola-syntax version
   (`vasmm68k_mot`, tested with 2.0f). Put it at `tools/vasmm68k_mot.exe`, have it on the
   PATH, or set `VASM`.
-- `sh build.sh rel21` builds the two 2.1 programs, `build/rel21/AGA` and `build/rel21/RTG`;
-  `sh build.sh rel20` the two 2.0 programs byte for byte (`build/rel20/`).
+- `sh build.sh rel22` builds the two 2.2 programs, `build/rel22/AGA` and `build/rel22/RTG`;
+  `sh build.sh rel21` and `sh build.sh rel20` the 2.1 and 2.0 programs byte for byte
+  (`build/rel21/`, `build/rel20/`).
   `sh build.sh rtg` builds the RTG program as a test build (its name, number and date in the
-  titles; `BUILDNAME=` names it).
+  titles; `BUILDNAME=` names it); `sh build.sh aga22` the AGA program the same way.
 - `sh build.sh rel` builds the 1.3 program, `build/rel/AmiMasterGear`;
   `sh build.sh rel12` and `sh build.sh rel11` the 1.2 and 1.1 release programs byte for byte
   (`build/rel12/`, `build/rel11/`). The
@@ -73,6 +77,11 @@ picture.
 | `src/Amg10.asm` | the community changes, each behind its own `AMG_` switch |
 | `src/AmgRtg.asm`, `src/AmgRtgCfg.asm` | the RTG program's game screen and its settings |
 | `src/AmgRtgTms.asm` | the TMS9918 picture modes on RTG |
+| `src/AmgFrame.asm`, `src/AmgHdr.asm` | 2.2: the console's frame timing; settings from the cartridge |
+| `src/AmgStack.asm`, `src/AmgRdAhead.asm` | 2.2: the Z80 stack through the banks; the VDP's read-ahead buffer |
+| `src/AmgAgaLine.asm`, `src/AmgAgaBlank.asm`, `src/AmgAgaLcol.asm` | 2.2: the AGA picture's timing, display-off lines, left column and border |
+| `src/AmgRtgHsl.asm`, `src/AmgBorder2.asm` | 2.2: RTG scroll and sprite patterns per line; the border in the backdrop colour |
+| `src/AmgStates.asm`, `src/AmgFznAddr.asm`, `src/AmgNoiseVisit.asm` | 2.2: save states and Load State fixes; the noise after a menu visit |
 | `src/AmgRtgMode.asm`, `src/rtgmode.s` | the RTG screen mode choice and its kit (MIT) |
 | `src/AmgMenu.asm`, `src/rtgmenu.s` | the big RTG menu and its kit (MIT) |
 | `src/AutoTest.asm` | test builds only (`-DAUTOTEST=1`), never in a release |
@@ -80,11 +89,11 @@ picture.
 | `release/icons/` | the program's icon |
 | `tools/` | the pad test cartridge, the big menu's logo and the release staging |
 
-The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.3, 2.0 and 2.1.
+The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.3, 2.0, 2.1 and 2.2.
 
 ## Credit
 
-- **AmiMasterGear:** Juan Antonio Gómez Gálvez (GUS Entertainment) and z00p (versions 1.1 to 2.1).
+- **AmiMasterGear:** Juan Antonio Gómez Gálvez (GUS Entertainment) and z00p (versions 1.1 to 2.2).
 - **Icons and graphics** in Juan's original: Multivac.
 - **CD32 pad read:** Afrotechmods / FAmiga.
 - **RTG menu kit, Pixel font and RTG mode kit:** z00p (MIT).
@@ -93,7 +102,7 @@ The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.
 
 ## Licence
 
-AmiMasterGear is freeware by Juan Antonio Gómez Gálvez. Versions 1.1 to 2.1, by z00p, are a community
+AmiMasterGear is freeware by Juan Antonio Gómez Gálvez. Versions 1.1 to 2.2, by z00p, are a community
 update made and published with his permission. The CD32 pad read and the RTG menu and mode kits are under the MIT licence.
 See [NOTICE.md](NOTICE.md).
 
