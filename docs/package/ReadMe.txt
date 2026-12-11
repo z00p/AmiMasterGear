@@ -406,7 +406,8 @@ Prefs' default mode, AHIMODE=$001F0012 the mode with that ID (hex),
 OFF plays on Paula, as the RTG program. The AGA display (no usable
 Picasso96 mode), a missing ahi.device, a mode that won't open or a
 driver that stops answering play on Paula too. The menu does not show
-which is playing.
+which is playing. AHI's own Paula modes can hang at Continue: see
+Known differences.
 
 The mix takes about 1.7 to 1.9% of a PiStorm A1200's frame. From a
 Shell, put the program's name in quotes: "RTG AHI" AHIMODE=OFF
@@ -485,6 +486,12 @@ Known differences
 - RTG, Buffering = Double with the display at 50 Hz: about 4% of frames
   miss the display's blank and show a frame late, a small judder. At
   60 Hz it is clean. Workaround: Buffering = Single, or 60 Hz output.
+- RTG AHI with one of AHI's own Paula modes (paula.audio) as the AHI
+  mode: AHI can't keep up and the sound moves to Paula after a second
+  or so; Continue from the menu then leaves a black screen and the
+  Amiga hangs (seen in WinUAE with Paula 8 bit stereo, both tries).
+  Not seen with Emu68's HDMI audio driver. Workaround: AHIMODE=OFF, or
+  the RTG program.
 - Not modelled: the 8-sprites-a-line limit (all sprites are drawn),
   the video memory window and register 1 changed partway down the
   screen (Micro Machines' top rows, The New Zealand Story's score at

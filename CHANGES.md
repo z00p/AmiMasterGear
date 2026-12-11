@@ -76,6 +76,10 @@ behind its own switch.
   in 2.0. At 60 Hz it is clean. Workaround: Single, or 60 Hz output.
 - RTG AHI: no FM sound unit (as the other programs); the menu does not show whether AHI or Paula
   is playing.
+- RTG AHI with one of AHI's own Paula modes (paula.audio) as the AHI mode: the sound moves to
+  Paula after a second or so, then Continue from the menu hangs on a black screen (WinUAE, Paula
+  8 bit stereo, 2 of 2 runs). Not seen with Emu68's HDMI audio driver. Workaround: AHIMODE=OFF,
+  or the RTG program.
 
 ## 2.2 (9 December 2026)
 
