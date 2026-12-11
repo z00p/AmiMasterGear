@@ -481,6 +481,14 @@ BucleMenu:
 	LEA	AutoStartText,A0
 	JSR	AutoPuts
 	BSR	PowerON
+	IFD	AMG_AHICYC
+.ahicyc:	TST.B	AhiCycMore		; test builds: AmgAhi.asm left for the menu: Continue
+	BEQ.S	.ahicyd
+	SF	AhiCycMore
+	BSR	Continue
+	BRA.S	.ahicyc
+.ahicyd:
+	ENDC
 	IFD	AUTOCYCLE
 	JSR	AutoNextRom		; test builds: the next cartridge on the command line, Insert + Power ON again
 	BEQ.S	.noCart

@@ -1,0 +1,3 @@
+ahi-framework (asm/) commit f7128e4, copied byte for byte: sndahi.s, sndmode.s, sndthaw.s.
+Fix bugs there first, then copy.
+Licence: MIT, in LICENSE here (the files say "../LICENSE", their place in ahi-framework).

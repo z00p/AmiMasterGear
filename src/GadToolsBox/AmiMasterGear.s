@@ -2294,7 +2294,11 @@ MainMenuNewMenu12:
 
 MainMenuNewMenu13:
     DC.B    3,0
+    IFD AMG_RAMLABEL    ; 2.3: the item's label says what it saves (AmiMasterGear_Main.asm's last hunk)
+    DC.L    AmgRamLabel
+    ELSE
     DC.L    MainMenuMName13
+    ENDC
     DC.L    0
     DC.W    0
     DC.L    0,0

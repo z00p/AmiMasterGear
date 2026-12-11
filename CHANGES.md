@@ -1,9 +1,81 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.2 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 2.3 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 2.3 (12 December 2026)
+
+`sh build.sh rel23` builds the three 2.3 programs (`build/rel23/AGA`, `RTG` and `RTGAHI`, the
+RTG AHI program); `sh build.sh rel22` still builds the 2.2 ones byte for byte. Every change is
+behind its own switch.
+
+### RTG AHI, a new program
+- A third program, RTG AHI: the RTG program with the sound through AHI instead of Paula
+  (`AMG_AHI`, `src/AmgAhi.asm`, with ahi-framework's sound module in `src/ahi/`, MIT). On a
+  PiStorm A1200 with Emu68's HDMI audio driver as AHI's default mode, the sound comes out of
+  the HDMI with the picture. Its icon has the ToolType `AHIMODE=AUTO`.
+- The console's sound chip, the SN76489, modelled as the Mesen 2 emulator models it
+  (`AMG_AHICHIP`, `src/AmgAhiChip.asm`): the three tones and the noise channel's 16-bit shift
+  register (white and periodic noise, tone 2's rate), the 2 dB volume steps, each write to the
+  chip at its line in the frame, a silent channel's timer still running. Mixed in 16-bit stereo
+  at 48 kHz, each channel averaged over each output sample, then Mesen's output filter (a
+  one-pole high-pass, about 30 Hz). The AGA and RTG programs play the tones as Paula squares and
+  the noise from samples, with fixed sides.
+- Game Gear stereo (port $06): each channel left, right or both, as the game sets it (Gunstar
+  Heroes); the Master System plays every channel in the middle. Set to both sides at every
+  Power ON, as the console's reset does; kept across Continue and Load State.
+- `AHIMODE=AUTO|<mode ID>|OFF`, as a ToolType or a Shell word: AUTO (the default) is AHI
+  Prefs' default mode, `$<ID>` or `0x<ID>` a mode, OFF Paula. The AGA display, no
+  ahi.device, a mode that won't open or a driver that stops answering play on Paula, as the
+  RTG program.
+- Play runs under Forbid and gives the system the CPU only in the wait at the end of each
+  frame, on the task's own stack, since the Z80 core keeps A7 for its own use (ahi-framework's
+  T-yield); AHI's interrupts (INTEN, EXTER, SOFTINT) stay on through the takeover.
+- On an A1200 with a PiStorm the mix takes 1.7-1.9% of a frame.
+
+### RTG: no stall every 1.4 seconds
+- Both RTG programs (`AMG_PANCOP`, `src/AmgRtg.asm`): Juan's copper interrupt (the pads and
+  keyboard, once a chipset frame) is held off while the page flip waits for the display's
+  blank, and taken straight after. On a PiStorm A1200 with HDMI at 60 Hz the chipset frame
+  (59.28 Hz) and the display met every 1.38 s; the interrupt then landed in the flip's wait and
+  the flip missed 3-4 blanks (55-72 ms stalls). The pads are still read every chipset frame, at
+  most one flip's wait (about 5 ms) later.
+
+### Menu
+- Project > Save Graphics' third item is "RAM as Binary", what it saves: the cartridge RAM and
+  the console RAM, 32 KB, as a binary file (`AMG_RAMLABEL`; its NewMenu entry points at the new
+  label, in a hunk of its own). Since 0.8 it was labelled "VRAM as IFF". All three programs.
+- Titles, About and the version string say 2.3 (`AMG_V23`).
+
+### Checked
+- On an A1200 with a PiStorm (Emu68), HDMI 1080p60, Emu68's HDMI audio driver at 48 kHz: RTG AHI
+  test builds, 30 s of Gunstar Heroes, Out Run, Sonic and Streets of Rage 2 each, recorded from
+  the HDMI: no grit, within 0.7 dB of Mesen 2 in every band from 63 Hz to 16 kHz, Gunstar
+  Heroes' stereo as Mesen's (L/R correlation 0.59 / 0.59), the mix 1.73-1.87% of a frame. The
+  stall fix in an RTG test program: pans over 25 ms in 30 s of Sonic, Gunstar Heroes and Out Run
+  22-23 before, 0 after (every stall had started with the beam at lines 184-186); RTG AHI with
+  it: 0 (Gunstar Heroes).
+- [@PENDING: owner's A1200 test, 12 Dec]
+- In WinUAE: against Mesen 2 during the work (Sonic, Out Run, Streets of Rage 2, Gunstar Heroes,
+  Ristar: every band within 0.6 dB), menu visits and cartridge changes with AHI playing; the
+  release programs (menu, Power ON, Esc, Continue).
+- The release programs differ from the 2.3 test builds 143 (RTG) and 144 (RTG AHI) only in the
+  title, About and version strings and the menu label; `AGA` from 2.2's only in those.
+
+### Known differences
+- Not modelled: the 8-sprites-a-line limit (all sprites are drawn), the VRAM window and register
+  1 changed partway down the screen (Micro Machines' top rows, The New Zealand Story's score at
+  60 Hz), register 0 changed partway down the screen.
+- Border: a backdrop change in the bottom border's own lines; AGA takes the backdrop register's
+  value once a frame.
+- AGA: an occasional one-frame black flicker during play was seen on an A1200 in 1.2 (Micro
+  Machines); not seen since, cause never found.
+- RTG, Double with the display at 50 Hz: about 4% of frames miss the blank (a small judder), as
+  in 2.0. At 60 Hz it is clean. Workaround: Single, or 60 Hz output.
+- RTG AHI: no FM sound unit (as the other programs); the menu does not show whether AHI or Paula
+  is playing.
 
 ## 2.2 (9 December 2026)
 

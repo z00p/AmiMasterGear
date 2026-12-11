@@ -1,13 +1,15 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 2.2] [--draft]   -> build/release/
+  python tools/make_release.py [--version 2.3] [--draft]   -> build/release/
 
-Builds the two programs (`sh build.sh rel22`: AGA and RTG) and the pad test cartridges
+Builds the three programs (`sh build.sh rel23`: AGA, RTG and RTGAHI) and the pad test cartridges
 (tools/padtest_sms.py, needs sjasmplus) and stages:
 
   build/release/AmiMasterGear.info          the drawer's icon
   build/release/AmiMasterGear/
     AGA, AGA.info, RTG, RTG.info            the programs, their icon (release/icons, positions cleared)
+    RTG AHI, RTG AHI.info                   (2.3) build/rel23/RTGAHI, the same icon with the ToolType
+                                            AHIMODE=AUTO (as AmiPCEngine 3.0's RTG AHI icon)
     AmiMasterGear.config                    the RTG program's sample settings (docs/package)
     ReadMe.txt, AmiMasterGear.guide         docs/package/ReadMe.txt, and a guide made from it
     CHANGES.txt, NOTICE.txt                 from CHANGES.md and NOTICE.md (ASCII, 79 columns)
@@ -32,9 +34,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "release")
 PKG = os.path.join(OUT, "AmiMasterGear")
 ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin"}
-PROGRAMS = ("AGA", "RTG")                                # build/rel22/<name>
-REL = "rel22"
-DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026"}
+PROGRAMS = {"AGA": "AGA", "RTG": "RTG", "RTG AHI": "RTGAHI"}   # name in the package: build/rel23/<file>
+TOOLTYPES = {"RTG AHI": ["AHIMODE=AUTO"]}                   # 2.3: the RTG AHI icon's ToolTypes
+REL = "rel23"
+DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026",
+         "2.3": "12.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
@@ -221,6 +225,22 @@ def drawer_icon(im, w=420, h=200):
     return head + dd + planar(im) + struct.pack(">IH", 0, 0) + glow(im)
 
 
+def tool_icon_with(d, tooltypes):
+    """The plain tool icon (no default tool, no ToolTypes, no select image) with ToolTypes, as
+    AmiPCEngine's tools/make_release.py does."""
+    assert struct.unpack(">H", d[:2])[0] == 0xE310, "not an icon"
+    deftool, tt = struct.unpack(">II", d[50:58])
+    assert (d[48], deftool, tt) == (3, 0, 0), "template is not a plain tool icon"
+    assert struct.unpack(">I", d[26:30])[0] == 0, "template has a select image"
+    w, h, depth = struct.unpack(">hhh", d[82:88])
+    end = 78 + 20 + ((w + 15) // 16) * 2 * h * depth
+    assert d[end:end + 4] == b"FORM", "colour icon not where expected"
+    head = bytearray(d[:78])
+    struct.pack_into(">I", head, 54, 1)                             # ToolTypes present
+    mid = struct.pack(">I", (len(tooltypes) + 1) * 4) + b"".join(lstr(t) for t in tooltypes)
+    return bytes(head) + d[78:end] + mid + d[end:]
+
+
 def no_position(icon):
     icon = bytearray(icon)
     assert icon[:2] == b"\xe3\x10", "not an icon"
@@ -239,8 +259,8 @@ def build_programs(version):
     if subprocess.run(["sh", "build.sh", REL], cwd=ROOT).returncode:
         sys.exit("sh build.sh %s failed" % REL)
     exes = {}
-    for name in PROGRAMS:
-        exe = os.path.join(ROOT, "build", REL, name)
+    for name, fname in PROGRAMS.items():
+        exe = os.path.join(ROOT, "build", REL, fname)
         d = open(exe, "rb").read()
         if struct.unpack(">I", d[:4])[0] != 0x3F3:
             sys.exit(name + ": not an Amiga executable")
@@ -271,10 +291,11 @@ def stage(version, draft=False):
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(PKG)
-    icon = no_position(open(os.path.join(ROOT, "release", "icons", "AmiMasterGear.info"), "rb").read())
+    tpl = open(os.path.join(ROOT, "release", "icons", "AmiMasterGear.info"), "rb").read()
     for name, exe in exes.items():
         shutil.copy(exe, os.path.join(PKG, name))
-        put(os.path.join(PKG, name + ".info"), icon)
+        tt = TOOLTYPES.get(name)
+        put(os.path.join(PKG, name + ".info"), no_position(tool_icon_with(tpl, tt) if tt else tpl))
     put(os.path.join(PKG, "AmiMasterGear.config"),
         amiga_text(os.path.join(ROOT, "docs", "package", "AmiMasterGear.config"), version))
     readme = amiga_text(os.path.join(ROOT, "docs", "package", "ReadMe.txt"), version)
@@ -321,4 +342,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "2.2", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "2.3", "--draft" in a)

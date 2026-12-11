@@ -47,6 +47,9 @@ AMGM_WORDMAX	= 32
 ; ---- the program's first instruction (AmiMasterGear_Main.asm): A0 = the Shell line, D0 its
 ; length. A Shell start: "RTGMODE=..." anywhere on it (any case) is the word. Keeps every register.
 AmgModeArgs:
+	IFD	AMG_AHI
+	JSR	AhiArgs			; the RTG AHI program: AHIMODE= (AmgAhi.asm)
+	ENDC
 	MOVEM.L	D0-D3/A0-A2/A6,-(SP)
 	MOVE.L	D0,D3
 	MOVE.L	A0,A2
@@ -94,6 +97,9 @@ AmgModeCopy:
 ; ---- AmgCfgRead (Workbench start), D5 = the icon's ToolTypes (0: none), A6 = icon.library:
 ; RTGMODE=. Keeps every register.
 AmgModeTT:
+	IFD	AMG_AHI
+	JSR	AhiTT			; AHIMODE= (AmgAhi.asm)
+	ENDC
 	MOVEM.L	D0-D1/A0-A1,-(SP)
 	TST.L	D5
 	BEQ.S	.x

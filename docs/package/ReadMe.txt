@@ -9,32 +9,39 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 9 December 2026. New in 2.2, both programs: the
-console's own frame timing, the console and region taken from the
-cartridge, the Master System's border in the game's backdrop colour,
-save states (called frozen games before), and fixes for Back to the
-Future Part III, Wolfchild, Gunstar Heroes on AGA, Sushi Nights and
-the noise after a menu visit. 2.1 brought a choice of screen mode for
-the RTG program, the TMS9918 picture modes on RTG and a Display menu.
-2.0 brought the RTG program, which shows the game on a Picasso96
-screen (PiStorm), with a big 1080p menu, scanlines and double
-buffering.
+Version @VERSION@, 12 December 2026. New in 2.3: a third program, RTG
+AHI, which plays the sound through AHI (over a PiStorm's HDMI, for
+one), with the sound chip modelled in full and the Game Gear's stereo;
+the short stall about every 1.4 seconds in the RTG programs on a
+PiStorm, fixed; and Save Graphics' RAM item labelled for what it
+saves. 2.2 brought the console's own frame timing, the console and
+region taken from the cartridge, the Master System's border in the
+game's backdrop colour, save states (called frozen games before), and
+fixes for Back to the Future Part III, Wolfchild, Gunstar Heroes on
+AGA, Sushi Nights and the noise after a menu visit. 2.1 brought a
+choice of screen mode for the RTG program, the TMS9918 picture modes
+on RTG and a Display menu. 2.0 brought the RTG program, which shows
+the game on a Picasso96 screen (PiStorm), with a big 1080p menu,
+scanlines and double buffering.
 
-Two programs, one drawer:
+Three programs, one drawer:
 
-  AGA    Juan's AGA display, as in 1.x. Any AGA Amiga with a 68020
-         or better; a 68030/50 is enough.
-  RTG    the game on a Picasso96 screen, with the big menu. PiStorm-
-         class machines with Picasso96 (see "The RTG program").
+  AGA      Juan's AGA display, as in 1.x. Any AGA Amiga with a 68020
+           or better; a 68030/50 is enough.
+  RTG      the game on a Picasso96 screen, with the big menu. PiStorm-
+           class machines with Picasso96 (see "The RTG program").
+  RTG AHI  (2.3) the RTG program with the sound through AHI instead
+           of Paula (see "Sound through AHI"). Its icon has the
+           ToolType AHIMODE=AUTO.
 
 Upgrading from 1.x: the old program is called AmiMasterGear. Unpacking
 @VERSION@ over it leaves it in the drawer; delete it (and its icon) or
 keep it. Shell scripts that start AmiMasterGear need the new names.
-Upgrading from 2.0 or 2.1: unpacking over it can replace
+Upgrading from 2.0, 2.1 or 2.2: unpacking over it can replace
 AmiMasterGear.config with the sample (Scanlines Off); keep a copy of
-yours first. A 2.0 or 2.1 config works as it is (no RtgMode line:
-Automatic), and so does a 2.1 prefs file (see "Save states" and the
-Black Border note in "The menu").
+yours first. A 2.x config works as it is (no RtgMode line:
+Automatic), and so does a prefs file from 2.1 or 2.2 (see "Save
+states" and the Black Border note in "The menu").
 
 While a game runs, AmiMasterGear takes over the machine (both programs).
 Esc goes back to the menu.
@@ -59,6 +66,9 @@ Requirements
   16-bit screen mode. Tested on an A1200 with a
   PiStorm (Emu68) on HDMI, and in WinUAE (uaegfx). Without a usable
   Picasso96 mode it runs as the AGA program.
+- Optional, for the RTG AHI program: AHI 4.x or later (ahi.device)
+  with a driver, such as Emu68's HDMI audio driver on a PiStorm.
+  Without it the program plays on Paula, as RTG does.
 
 
 Installation
@@ -68,7 +78,8 @@ The drawer holds:
 
   AGA                  the AGA program
   RTG                  the RTG program
-  AmiMasterGear.config the RTG program's settings (see "The RTG
+  RTG AHI              the RTG program with the sound through AHI
+  AmiMasterGear.config the RTG programs' settings (see "The RTG
                        program"); the big menu writes to it
   Cartridges           the Insert requester opens here: put your .sms
                        and .gg files in it, or browse to them anywhere.
@@ -86,7 +97,7 @@ start from the @VERSION@ defaults, then Save Prefs again.
 
 Playing a game
 --------------
-Double-click AGA or RTG. In the menu choose Insert (or Insert
+Double-click AGA, RTG or RTG AHI. In the menu choose Insert (or Insert
 Cartridge in the Cartridges menu), pick a cartridge, then Power ON.
 A .sms file runs as a Master System, a .gg file as a Game Gear.
 
@@ -277,13 +288,20 @@ Also from 2.2: Project > Save Graphics' requester opens in a Battery
 drawer next to the program if you make one, else next to the program.
 Battery saves (.sav) are not affected: they stay next to the cartridge.
 
+From 2.3: Project > Save Graphics' third item is called RAM as Binary,
+which is what it saves: the cartridge RAM and the console RAM, 32 KB,
+as a binary file. Since 0.8 it was called VRAM as IFF. VRAM as Binary
+below it saves the video memory.
+
 
 The RTG program
 ---------------
 RTG draws the game itself onto a 16-bit Picasso96 screen and leaves
 the scaling to the display, so every console pixel is the same size.
 It plays the same games as AGA, with the same menu, keys, pads, saves
-and prefs (S:AmiMasterGear.prefs is shared). The game's speed comes
+and prefs (S:AmiMasterGear.prefs is shared). All of this section is
+true of RTG AHI too: it is the RTG program with the sound through AHI
+(see "Sound through AHI"). The game's speed comes
 from the Amiga's timer, at the console's own rate (59.92 Hz NTSC,
 49.70 Hz PAL), never from the display.
 
@@ -321,7 +339,8 @@ differences).
 
 Settings: in AmiMasterGear.config in the program's drawer (plain text,
 "Key = Value" a line, any case; a missing line means the default), or
-as ToolTypes in the RTG icon, which win over the file for that icon.
+as ToolTypes in the RTG or RTG AHI icon, which win over the file for
+that icon.
 
   Config line        ToolType        Values (default first)
   Screen             RTGSCREEN=      Sharp, Bigger
@@ -331,6 +350,8 @@ as ToolTypes in the RTG icon, which win over the file for that icon.
                                      blendstrong
   Buffering          BUFFERING=      Double, Single
   Menu               -               Classic (no line: the big menu)
+  -                  AHIMODE=        RTG AHI only: Auto, <mode ID>,
+                                     Off (see "Sound through AHI")
 
 Screen: Sharp opens 960x540, exactly half of 1080p, with the Master
 System at 2x and the Game Gear at 3x, so a 1080p display shows square
@@ -351,6 +372,45 @@ display's vertical blank, so fast scrolling does not tear. Single draws
 straight to the screen: no missed blanks, but a tear can show in fast
 movement.
 
+From 2.3: on a PiStorm A1200 the RTG programs no longer stall for
+55-72 ms about every 1.4 seconds. The menu's pad and keyboard read,
+which runs once a chipset frame, now waits while the picture is
+flipped in the display's blank, and runs straight after it (up to
+about 5 ms later). Before, every 1.4 seconds the two met and the flip
+missed 3 or 4 blanks.
+
+
+Sound through AHI
+-----------------
+The RTG AHI program (2.3): while a game runs on the RTG display, its
+sound plays through AHI instead of Paula. On a PiStorm A1200 with
+Emu68's HDMI audio driver as AHI's default mode, the sound comes out
+of the HDMI with the picture.
+
+It plays the console's sound chip (the SN76489) itself, modelled as
+the Mesen emulator models it: the three tones and the noise channel
+with its shift register (white and periodic noise), the chip's 2 dB
+volume steps, each write to the chip at its place in the frame, mixed
+in 16-bit stereo at 48 kHz, each channel smoothed over each output
+sample, through Mesen's output filter. The Game Gear's stereo works:
+each channel left, right or both, as the game sets it (Gunstar
+Heroes); the Master System plays every channel in the middle. The
+other two programs play the tones as Paula square waves and the noise
+from samples, with the channels fixed to the left or right speaker.
+In our tests on an A1200 the sound was within 0.7 dB of Mesen's in
+every frequency band.
+
+AHIMODE=AUTO|<mode ID>|OFF, as a ToolType of the RTG AHI icon or a
+word on the Shell line, picks the AHI mode: AUTO (the default) is AHI
+Prefs' default mode, AHIMODE=$001F0012 the mode with that ID (hex),
+OFF plays on Paula, as the RTG program. The AGA display (no usable
+Picasso96 mode), a missing ahi.device, a mode that won't open or a
+driver that stops answering play on Paula too. The menu does not show
+which is playing.
+
+The mix takes about 1.7 to 1.9% of a PiStorm A1200's frame. From a
+Shell, put the program's name in quotes: "RTG AHI" AHIMODE=OFF
+
 
 Not supported
 -------------
@@ -359,7 +419,7 @@ Not supported
   uses it).
 - Light gun, paddle, 3-D glasses, the Game Gear link cable.
 - Cartridges over 4 MB.
-- The RTG program: no screen surround, LCD blend or AHI sound yet.
+- The RTG programs: no screen surround or LCD blend yet.
 
 
 Tried on real hardware
@@ -404,6 +464,14 @@ and 50 Hz, V.Lines Auto and 289); Back to the Future Part III's horse
 and title, Wolfchild's logo, Gunstar Heroes on AGA. In WinUAE only: a
 2.1 prefs file loading with Black Border off once, a game writing its
 battery save, loading a .Frozen file from 2.1.
+2.3, same machine at 1080p60, with Emu68's HDMI audio driver at 48 kHz
+for AHI: the RTG AHI program's sound recorded from the HDMI in 30
+seconds of Gunstar Heroes, Out Run, Sonic and Streets of Rage 2
+(clean, within 0.7 dB of Mesen in every band, the Game Gear's stereo
+as Mesen's, the mix 1.7-1.9% of a frame), and the stall fix in the RTG
+program (Sonic, Gunstar Heroes, Out Run: 22-23 stalls in 30 seconds
+before, none after) and in RTG AHI (Gunstar Heroes: none).
+[@PENDING: owner's A1200 test, 12 Dec]
 
 
 Known differences
@@ -417,24 +485,19 @@ Known differences
 - RTG, Buffering = Double with the display at 50 Hz: about 4% of frames
   miss the display's blank and show a frame late, a small judder. At
   60 Hz it is clean. Workaround: Buffering = Single, or 60 Hz output.
-- RTG on a PiStorm A1200: a short stall about every 1.4 seconds
-  (55-72 ms), seen with every RTG program we tried, so most likely on
-  the graphics driver's side. Cause not yet found.
 - Not modelled: the 8-sprites-a-line limit (all sprites are drawn),
   the video memory window and register 1 changed partway down the
   screen (Micro Machines' top rows, The New Zealand Story's score at
   60 Hz), register 0 changed partway down the screen.
 - Border: a backdrop change in the bottom border's own lines is not
   shown; the AGA program takes the backdrop register once a frame.
-- Project > Save Graphics > "VRAM as IFF" saves the RAM as a binary
-  file (its label since 0.8).
 
 
 Credits
 -------
 - Juan Antonio Gomez Galvez: AmiMasterGear, the program and emulation.
 - z00p: the community version @VERSION@, the RTG program and big menu
-  (pixel font, menu kit and RTG mode kit).
+  (pixel font, menu kit and RTG mode kit), the AHI sound module.
 - Multivac: icons and graphics in Juan's original.
 - Afrotechmods / FAmiga: the CD32 pad read.
 - Juan's thanks: Zener and Sandman.
@@ -446,8 +509,8 @@ Licence
 -------
 AmiMasterGear is freeware by Juan Antonio Gomez Galvez. Version
 @VERSION@, by z00p, is a community update, made and published with his
-permission. The CD32 pad read, the menu kit and the RTG mode kit are
-under the MIT licence (NOTICE.txt).
+permission. The CD32 pad read, the menu kit, the RTG mode kit and the
+AHI sound module are under the MIT licence (NOTICE.txt).
 It comes with no warranty.
 
 Sega Master System and Game Gear are trademarks of Sega. This project

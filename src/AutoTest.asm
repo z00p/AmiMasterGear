@@ -1242,6 +1242,10 @@ AutoPadPlan:	DC.L	1900,1905,$10, 2300,2305,$10, 2700,2705,$10, 0
 ; RTG option costs (AmgRtg.asm): two stops 150 frames apart; no RTG drawing before AUTOOPT - 50
 AutoStops:	DC.L	AUTOOPT,AUTOOPT+150,0
 	ELSE
+	IFD	AUTOAHI
+; RTG AHI (AmgAhi.asm): one stop, then the menu (AMG_AHICYC leaves and comes back before it)
+AutoStops:	DC.L	AUTOAHI,0
+	ELSE
 
 	IFD	AUTOPREFS
 AutoStops:	DC.L	100,0			; prefs checks: one stop
@@ -1296,6 +1300,7 @@ AutoStops:	DC.L	300,600,1200,1800,0
 	ENDC
 	ENDC
 	ENDC
+	ENDC				; (AUTOAHI)
 	ENDC				; (AUTOOPT)
 	IFD	AUTOPAD
 ; from, to (frames), bits of port $DC pressed: bit 4 button 1, bit 5 button 2

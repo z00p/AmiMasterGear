@@ -10,12 +10,15 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel23                    the 2.3 programs: build/rel23/AGA, RTG and RTGAHI (the RTG AHI program),
+#                                        no build info, 2.3 texts (AMG_V23); see rel23 below
 #   sh build.sh aga21                    the AGA program with the 2.1 fixes that apply to it (2.0 + AGA21):
 #                                        build/aga21/AmiMasterGear (its titles still say 2.0)
 #   sh build.sh aga22                    the AGA 2.2 test program: 2.1's AGA + REL22, the build in the titles
 #                                        (as rtg's): build/aga22/AmiMasterGear
 #   sh build.sh rtg                      the RTG test program (1.3 + AMG_RTG, src/AmgRtg.asm; half-1080 game mode, the menu on RTG, AmiMasterGear.config screen options, the build in the titles): build/rtg/AmiMasterGear
 #                                        with the big 1080p menu (AMG_BIGMENU, src/AmgMenu.asm)
+#   sh build.sh rtgahi                   the RTG AHI program (2.3): rtg + AMG_AHI + AMG_AHICHIP (AHISTAGE=1: stage 1), build/rtgahi/AmiMasterGear
 #   VASMDEFS="-DSWITCH=1" sh build.sh    extra assembler switches (with rel too)
 #   VASM=path/to/vasmm68k_mot sh build.sh  another assembler (tested: vasm 2.0f)
 #   HP22=1 BUILDINFO=file sh build.sh rtg  a 2.2 Header Pick test program again (no frame timing; the
@@ -152,6 +155,25 @@ REL22="HDRPICK PALLIST"
 [ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && [ -z "$SV22" ] && REL22="$REL22 STATES"
 [ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && [ -z "$SV22" ] && [ -z "$BD22" ] && REL22="$REL22 RTGBORDER AGABDLINE BBONCE STFIRST BATDRW"
 [ -z "$HP22" ] && [ -z "$FT22" ] && [ -z "$PT22" ] && [ -z "$VL22" ] && [ -z "$SF22" ] && [ -z "$AL22" ] && [ -z "$BT22" ] && [ -z "$BA22" ] && [ -z "$SC22" ] && [ -z "$FZ22" ] && [ -z "$LC22" ] && [ -z "$FA22" ] && [ -z "$BB22" ] && [ -z "$SV22" ] && [ -z "$BD22" ] && [ -z "$NV22" ] && REL22="$REL22 NOISEVISIT"
+# 2.3 (both RTG programs, the rtg list): PANCOP (AmgRtgPan, src/AmgRtg.asm): the copper interrupt
+# held off while ScrollVPort busy-waits for the blank, taken right after (Juan's pad and keyboard
+# read landing in the wait made the pan miss 3-4 blanks every 1.38 s on the A1200; docs/ahi-log.md).
+# PC23=1 leaves it out (the 2.2 programs: sh tools/ahigate.sh)
+# RAMLABEL (Juan's GadToolsBox menu strings; all three 2.3 programs): Project > Save Graphics' third
+# item is "RAM as Binary", what it saves (SaveRAM: the cartridge RAM and the console RAM, 32K, as
+# binary); v0.8 labelled it "VRAM as IFF". RL23=1 leaves it out: the 2.3 Hitch Fix test programs
+# (RTG 143, RTG AHI 144) again; PC23=1 leaves it out too
+[ -z "$PC23" ] && REL23="PANCOP"
+[ -z "$PC23" ] && [ -z "$RL23" ] && REL23="$REL23 RAMLABEL" && AGA23="RAMLABEL"
+# 2.3: the RTG AHI program (AHI framework step 4: src/AmgAhi.asm, the module in src/ahi): the rtg
+# list plus AMG_AHI, build/rtgahi/AmiMasterGear. The AGA and RTG programs do not change
+# (sh tools/ahigate.sh)
+if [ "$1" = rtgahi ]; then
+  # AHISTAGE=1: stage 1 (the Paula program's sound through AHI); else stage 2 (the chip, AMG_AHICHIP)
+  ahi="-DAMG_AHI=1"; [ "$AHISTAGE" != 1 ] && ahi="$ahi -DAMG_AHICHIP=1"
+  OUT=${OUT:-build/rtgahi/AmiMasterGear} VASMDEFS="$VASMDEFS $ahi" AMG_VER=${AMG_VER:-2.3}     BUILDNAME=${BUILDNAME:-RTG AHI} sh "$0" rtg
+  exit $?
+fi
 # rel20 builds both 2.0 programs: AGA (the 1.3 program with the 2.0 texts) and RTG (no build info)
 if [ "$1" = aga22 ]; then
   for s in $AGA21 V21 $REL22 BUILDINFO; do VASMDEFS="$VASMDEFS -DAMG_$s=1"; done
@@ -172,6 +194,19 @@ if [ "$1" = rel21 ]; then
   OUT=build/rel21/RTG sh "$0" rtgrel21
   exit $?
 fi
+# rel23 builds the three 2.3 programs, no build info, 2.3 texts (AMG_V23): build/rel23/AGA (the
+# rel22 AGA list + RAMLABEL), build/rel23/RTG (the rel22 RTG list + PANCOP, RAMLABEL) and
+# build/rel23/RTGAHI (that + AMG_AHI, AMG_AHICHIP: as rtgahi). RELVER=V22 PC23=1: the 2.2 texts and
+# no 2.3 switch, so AGA and RTG are the 2.2 release programs byte for byte
+if [ "$1" = rel23 ]; then
+  rv=${RELVER:-V23}
+  agadefs="$VASMDEFS"
+  for s in $AGA21 V21 $REL22 $AGA23 $rv; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel23/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel23/RTG RELVER=$rv sh "$0" rtgrel23 || exit 1
+  OUT=build/rel23/RTGAHI RELVER=$rv VASMDEFS="$VASMDEFS -DAMG_AHI=1 -DAMG_AHICHIP=1" sh "$0" rtgrel23
+  exit $?
+fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts
 if [ "$1" = rel22 ]; then
   agadefs="$VASMDEFS"
@@ -185,13 +220,14 @@ if [ "$1" = rel20 ]; then
   OUT=build/rel20/RTG VASMDEFS="$VASMDEFS -DAMG_V20=1" sh "$0" rtgrel
   exit $?
 fi
-if [ "$1" = rel ] || [ "$1" = rel12 ] || [ "$1" = rel11 ] || [ "$1" = rtg ] || [ "$1" = rtgrel ] || [ "$1" = rtgrel21 ] || [ "$1" = rtgrel22 ]; then
+if [ "$1" = rel ] || [ "$1" = rel12 ] || [ "$1" = rel11 ] || [ "$1" = rtg ] || [ "$1" = rtgrel ] || [ "$1" = rtgrel21 ] || [ "$1" = rtgrel22 ] || [ "$1" = rtgrel23 ]; then
   [ "$1" != rel11 ] && REL="$REL $REL12"
   [ "$1" = rel ] && REL="$REL $REL13"
-  [ "$1" = rtg ] && REL="$REL $REL13 $RTG $RTG21 $REL22 BUILDINFO"
+  [ "$1" = rtg ] && REL="$REL $REL13 $RTG $RTG21 $REL22 $REL23 BUILDINFO"
   [ "$1" = rtgrel ] && REL="$REL $REL13 $RTG"
   [ "$1" = rtgrel21 ] && REL="$REL $REL13 $RTG $RTG21"
   [ "$1" = rtgrel22 ] && REL="$REL $REL13 $RTG $RTG21 $REL22 V22"
+  [ "$1" = rtgrel23 ] && REL="$REL $REL13 $RTG $RTG21 $REL22 $REL23 ${RELVER:-V23}"
   for s in $REL; do VASMDEFS="$VASMDEFS -DAMG_$s=1"; done
   mkdir -p build/$1 "$(dirname "${OUT:-build/$1/x}")"
   OUT=${OUT:-build/$1/AmiMasterGear}

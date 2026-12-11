@@ -220,12 +220,19 @@ AmgRtgOpen:
 	ENDC
 	BRA.S	.x
 .fail:	BSR	AmgRtgShut		; no RTG: the AGA picture
-.x:	MOVEM.L	(SP)+,D0-D7/A0-A6
+.x:
+	IFD	AMG_AHI
+	JSR	AhiRunOpen		; the RTG AHI program: AHI for this play, OS alive (AmgAhi.asm)
+	ENDC
+	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
 
 ; ---- PowerON, after MasterGearEmul: OS alive. Keeps every register.
 AmgRtgClose:
 	MOVEM.L	D0-D7/A0-A6,-(SP)
+	IFD	AMG_AHI
+	JSR	AhiRunClose		; the RTG AHI program: AHI closed, the play's Forbid ended (AmgAhi.asm)
+	ENDC
 	IFD	AMG_SYNCLOG
 	BSR	AmgSyncWrite		; the play's sync log to PROGDIR:
 	ENDC
@@ -1355,7 +1362,7 @@ AmgRtgFrame:
 	ENDC
 	TST.L	D1
 	IFD	AMG_SYNCLOG		; 6: late (info: E clocks / 16, at most $FFFF)
-	BMI.S	.w
+	BMI.S	.ahw			; on time: the wait (AHI's below, when it plays)
 	MOVEM.L	D1-D2,-(SP)
 	MOVE.L	D1,D2
 	LSR.L	#4,D2
@@ -1368,6 +1375,13 @@ AmgRtgFrame:
 	BRA	.late
 	ELSE
 	BPL.S	.late
+	ENDC
+.ahw:
+	IFD	AMG_AHI
+	TST.B	AhiPlay
+	BEQ.S	.w
+	JSR	AhiRtgWait		; AHI plays: the wait through StYield, the OS let in (AmgAhi.asm)
+	BRA	.late
 	ENDC
 .w:
 	IFD	AMG_RTGDBUF
@@ -1657,6 +1671,12 @@ AmgRtgShow:
 	MOVE.B	AmgRtgFlipPg,D2
 	MOVEQ	#4,D1
 	BSR	AmgSyncLog
+	IFD	AMG_PANBEAM		; test: 11, the chipset beam line at the pan's start
+	MOVE.L	$DFF004,D0
+	LSR.L	#8,D0
+	AND.W	#$1FF,D0
+	SYNCEV	11,D0
+	ENDC
 	ENDC
 	BSR	AmgRtgNow
 	MOVE.L	D0,D2
@@ -1699,10 +1719,26 @@ AmgRtgPan:
 	MOVE.W	AmgRtgScrH,D0
 .p:	MOVE.W	D0,10(A1)		; ri_RyOffset
 	MOVE.L	AmgRtgGfx,A6
+	IFD	AMG_PANCOP		; 2.3: the copper interrupt (Juan's pad and keyboard read, once a
+	MOVE.W	$DFF01C,D1		; chipset frame) held off in the pan's busy-wait, taken after it:
+				; landing in the wait it made the pan miss 3-4 blanks every 1.38 s
+				; (the 59.28 Hz chipset frame against the HDMI's 60; docs/ahi-log.md)
+	AND.W	#$0010,D1
+	MOVE.W	D1,AmgRtgPanCop
+	BEQ.S	.c0
+	MOVE.W	#$0010,$DFF09A
+.c0:
+	ENDC
 	MOVE.L	SP,AmgRtgPanSP
 	LEA	AmgRtgPanStk,SP
 	JSR	-588(A6)		; ScrollVPort
 	MOVE.L	AmgRtgPanSP,SP
+	IFD	AMG_PANCOP
+	TST.W	AmgRtgPanCop
+	BEQ.S	.c1
+	MOVE.W	#$8010,$DFF09A
+.c1:
+	ENDC
 	MOVEM.L	(SP)+,D1/A0-A1/A6
 	BRA	AmgRtgNow
 
@@ -2631,6 +2667,9 @@ AmgRtgRow:	DS.W	AMGR_RTG_W*AMGR_MAXS	; one scaled row
 	IFD	AMG_RTGDBUF
 AmgRtgOld1:	DS.W	AMGR_RTG_W*AMGR_RTG_H	; page 1 as last copied
 AmgRtgCal:	DS.L	10			; the calibration pans' returns
+	IFD	AMG_PANCOP
+AmgRtgPanCop:	DS.W	1			; COPER was on at the pan (AmgRtgPan)
+	ENDC
 		DS.L	2048
 AmgRtgPanStk:					; ScrollVPort's stack
 		DS.L	2

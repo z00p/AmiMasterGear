@@ -81,6 +81,9 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V23
+	DC.B	"$VER: AmiMasterGear 2.3 (12.12.2026)",0,0
+	ELSE
 	IFD	AMG_V22
 	DC.B	"$VER: AmiMasterGear 2.2 (09.12.2026)",0,0
 	ELSE
@@ -97,6 +100,7 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -969,7 +973,11 @@ ClrPanBuc:
 	JSR	AmgCmInstall		; Codemasters or Sega mapper, from the header
 	ENDC
 	IFD	AMG_PORTMIRROR
+	IFD	AMG_AHICHIP
+	JSR	AhiChipPower		; the RTG AHI program: Game Gear stereo reset, then AmgPortMirror
+	ELSE
 	JSR	AmgPortMirror		; the ports' mirrors, as the console decodes them
+	ENDC
 	ENDC
 	JSR	MapperInit
 	BSR	CreaTabPag
@@ -1027,21 +1035,33 @@ ClrPanBuc:
 EsContinue2:
 
 ; ----------------------------------
+	IFD	AMG_AHI
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$DFF09C	; EXTER and SOFTINT kept (AmgAhi.asm)
+	ELSE
 	MOVE.W	#$7FFF,$DFF09C
+	ENDC
 	NOP
 	NOP
 EsperaInt0:
 	BTST	#$05,$DFF01F
 	BEQ.S	EsperaInt0
 	NOP
+	IFD	AMG_AHI
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$DFF09C	; EXTER and SOFTINT kept (AmgAhi.asm)
+	ELSE
 	MOVE.W	#$7FFF,$DFF09C
+	ENDC
 	NOP
 	NOP
 EsperaInt1:
 	BTST	#$05,$DFF01F
 	BEQ.S	EsperaInt1
 	NOP
+	IFD	AMG_AHI
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$DFF09C	; EXTER and SOFTINT kept (AmgAhi.asm)
+	ELSE
 	MOVE.W	#$7FFF,$DFF09C
+	ENDC
 	NOP
 	NOP
 EsperaInt2:
@@ -1049,7 +1069,11 @@ EsperaInt2:
 	BEQ.S	EsperaInt2
 	NOP
 	NOP
+	IFD	AMG_AHI
+	MOVE.W	#$7FFF-AHI_KEEPRQ,$DFF09C	; EXTER and SOFTINT kept (AmgAhi.asm)
+	ELSE
 	MOVE.W	#$7FFF,$DFF09C
+	ENDC
 	NOP
 	NOP
 ; ----------------------------------
@@ -5044,10 +5068,15 @@ CongelaAMIGA:
 ;;	-=-=-=-==-=-=-=-=-=-=-
 	LEA	$DFF000,A6
 	MOVE.W	#$7FFF,D7
+	IFD	AMG_AHI
+	JSR	AhiCongela		; AHI open: INTEN, EXTER kept, Forbid (AmgAhi.asm; same size)
+	DCB.W	9,$4E71
+	ELSE
 	MOVE.W	$1C(A6),INTENA
 	MOVE.W	D7,$9A(A6)
 	MOVE.W	$1E(A6),INTREQ
 	MOVE.W	D7,$9C(A6)
+	ENDC
 	MOVE.W	$02(A6),DMACON
 	BTST	#6,DMACON+1
 	BEQ.S	NoBliOn
@@ -5118,7 +5147,11 @@ Salir:
 
 DescongelaAMIGA:
 ;;	-=-=-=-==-=-=-=-=-=-=-
+	IFD	AMG_AHI
+	JSR	AhiLeave		; SaStop, StFreeze, then the same (AmgAhi.asm; same size)
+	ELSE
 	MOVE.B	Filtro,D7
+	ENDC
 	LEA	$BFE001,A6
 	BFINS	D7,(A6){6:1}		; Filtro.
 ;;	-=-=-=-==-=-=-=-=-=-=-
@@ -5921,7 +5954,11 @@ Inter:
 	IFD	AMG_AGABL
 	JSR	AmgAgaBdVb		; 2.2: the same, then the top border's COLOR00 (AmgBorder2.asm)
 	ELSE
+	IFD	AMG_AHI
+	JSR	AhiVbl			; the same, and SOFTINT while AHI plays (AmgAhi.asm; same size)
+	ELSE
 	ADDQ.W	#1,IntFpsConta
+	ENDC
 	ENDC
 	MOVE.W	#$0020,$DFF09C
 	NOP
@@ -5993,7 +6030,12 @@ NoSwapJoyPorts:
 ;	MOVE.W	#$A00,$DFF180
 
 	MOVEM.L	(SP)+,D0-D7/A0-A6
+	IFD	AMG_AHI
+	JSR	AhiCop			; the same, and SOFTINT while AHI plays (AmgAhi.asm; same size)
+	NOP
+	ELSE
 	MOVE.W	#$0010,$DFF09C
+	ENDC
 	NOP
 	RTE
 
@@ -7464,7 +7506,11 @@ TabDirMask:	DS.L	256
 	CNOP	0,8
 TocaPSG:
 	IFD	AMG_PSG
+	IFD	AMG_AHI
+	JMP	AmgAhiToca		; the RTG AHI program: AHI or Paula (AmgAhi.asm)
+	ELSE
 	JMP	AmgPsgPlay		; Amg10.asm
+	ENDC
 	ENDC
 	LEA	$DFF000,A6
 
@@ -9023,3 +9069,10 @@ TablaGfxSpr:	DS.W	256*8
 	IFD	AMG_NOISEVISIT
 	INCLUDE	"AmgNoiseVisit.asm"	; 2.2: the noise sample after a menu visit; the last hunk, so
 	ENDC				; nothing else moves
+	IFD	AMG_AHI
+	INCLUDE	"AmgAhi.asm"		; 2.3: the RTG AHI program's sound; last hunks, so nothing else moves
+	ENDC
+	IFD	AMG_RAMLABEL		; 2.3: Project > Save Graphics' third item saves the RAM as binary
+	SECTION	AmgRamLabel,DATA	; (SaveRAM, Menu.asm); v0.8 labelled it "VRAM as IFF". The last
+AmgRamLabel:	DC.B	"RAM as Binary",0	; hunk, so nothing else moves (GadToolsBox's NewMenu13)
+	ENDC
