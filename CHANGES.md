@@ -57,7 +57,10 @@ behind its own switch.
   stall fix in an RTG test program: pans over 25 ms in 30 s of Sonic, Gunstar Heroes and Out Run
   22-23 before, 0 after (every stall had started with the beam at lines 184-186); RTG AHI with
   it: 0 (Gunstar Heroes).
-- [@PENDING: owner's A1200 test, 12 Dec]
+- Played on the same A1200 (12 Dec, the release programs): RTG AHI with Out Run, Sonic, Gunstar
+  Heroes and Streets of Rage 2, the sound through the HDMI, Esc and Continue; RTG and AGA with
+  Sonic and Out Run, no stall; Save Graphics and About. An occasional sound stutter in RTG AHI
+  before the machine had been restarted after a long uptime; none after the restart.
 - In WinUAE: against Mesen 2 during the work (Sonic, Out Run, Streets of Rage 2, Gunstar Heroes,
   Ristar: every band within 0.6 dB), menu visits and cartridge changes with AHI playing; the
   release programs (menu, Power ON, Esc, Continue).

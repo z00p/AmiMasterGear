@@ -472,7 +472,10 @@ seconds of Gunstar Heroes, Out Run, Sonic and Streets of Rage 2
 as Mesen's, the mix 1.7-1.9% of a frame), and the stall fix in the RTG
 program (Sonic, Gunstar Heroes, Out Run: 22-23 stalls in 30 seconds
 before, none after) and in RTG AHI (Gunstar Heroes: none).
-[@PENDING: owner's A1200 test, 12 Dec]
+Then the release programs played on the same A1200: RTG AHI with Out
+Run, Sonic, Gunstar Heroes and Streets of Rage 2 (sound through the
+HDMI, Esc and Continue), RTG and AGA with Sonic and Out Run, and the
+Save Graphics and About menus.
 
 
 Known differences
