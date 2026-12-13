@@ -9,7 +9,9 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 12 December 2026. New in 2.3: a third program, RTG
+Version @VERSION@, 13 December 2026. New in 2.3.1: RTG AHI no longer
+hangs at Continue when AHI's mode is one of AHI's own Paula modes.
+New in 2.3: a third program, RTG
 AHI, which plays the sound through AHI (over a PiStorm's HDMI, for
 one), with the sound chip modelled in full and the Game Gear's stereo;
 the short stall about every 1.4 seconds in the RTG programs on a
@@ -405,9 +407,10 @@ word on the Shell line, picks the AHI mode: AUTO (the default) is AHI
 Prefs' default mode, AHIMODE=$001F0012 the mode with that ID (hex),
 OFF plays on Paula, as the RTG program. The AGA display (no usable
 Picasso96 mode), a missing ahi.device, a mode that won't open or a
-driver that stops answering play on Paula too. The menu does not show
-which is playing. AHI's own Paula modes can hang at Continue: see
-Known differences.
+driver that stops answering play on Paula too, and so do AHI's own
+Paula modes (paula.audio): the program plays on Paula itself, which
+is what those modes would do (2.3.1). The menu does not show which
+is playing.
 
 The mix takes about 1.7 to 1.9% of a PiStorm A1200's frame. From a
 Shell, put the program's name in quotes: "RTG AHI" AHIMODE=OFF
@@ -476,6 +479,10 @@ Then the release programs played on the same A1200: RTG AHI with Out
 Run, Sonic, Gunstar Heroes and Streets of Rage 2 (sound through the
 HDMI, Esc and Continue), RTG and AGA with Sonic and Out Run, and the
 Save Graphics and About menus.
+2.3.1, same machine: RTG AHI with AHIMODE=$00020009 (Paula 8 bit
+stereo), Out Run with sound from Paula, Esc and Continue several
+times (2.3 hung at the first Continue); RTG AHI from its icon with
+the HDMI audio driver, R-Type, Esc and Continue.
 
 
 Known differences
@@ -489,12 +496,6 @@ Known differences
 - RTG, Buffering = Double with the display at 50 Hz: about 4% of frames
   miss the display's blank and show a frame late, a small judder. At
   60 Hz it is clean. Workaround: Buffering = Single, or 60 Hz output.
-- RTG AHI with one of AHI's own Paula modes (paula.audio) as the AHI
-  mode: AHI can't keep up and the sound moves to Paula after a second
-  or so; Continue from the menu then leaves a black screen and the
-  Amiga hangs (seen in WinUAE with Paula 8 bit stereo, both tries).
-  Not seen with Emu68's HDMI audio driver. Workaround: AHIMODE=OFF, or
-  the RTG program.
 - Not modelled: the 8-sprites-a-line limit (all sprites are drawn),
   the video memory window and register 1 changed partway down the
   screen (Micro Machines' top rows, The New Zealand Story's score at

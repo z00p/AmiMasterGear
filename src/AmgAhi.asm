@@ -185,6 +185,15 @@ AhiRunOpen:
 	MOVE.B	#SA_E_RATE,AhiErr
 	BRA.S	.no
 .rok:	MOVE.L	D0,AhiRate
+	IFD	AMG_AHINOPAULA
+	BSR	AhiPaulaDrv		; 2.3.1: a mode on AHI's Paula driver (paula.audio) needs the AUD
+	TST.L	D0			; interrupts the play holds off (AhiCongela) and hung at Continue:
+	BEQ.S	.drv			; Paula direct instead, as AHIMODE=OFF
+	JSR	SaClose
+	MOVE.B	#AHI_E_PAULA,AhiErr
+	BRA.S	.no
+.drv:
+	ENDC
 	ST	AhiOn
 	BSR	AhiTables
 	IFD	AMG_AHIDUMP
@@ -195,6 +204,37 @@ AhiRunOpen:
 .x:	ADDQ.L	#1,AhiVisits
 	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
+
+	IFD	AMG_AHINOPAULA
+; ---- OS alive, after SaOpen: D0 = -1 when the mode got (SaModeGot) is on AHI's Paula driver
+; (AHIDB_Driver "paula"), else 0. Keeps the other registers.
+AHI_E_PAULA	= 6			; AhiErr: a Paula-driver mode, refused
+AhiPaulaDrv:
+	MOVEM.L	D1/A0-A2/A6,-(SP)
+	CLR.B	AhiDrv
+	MOVE.L	SaAhi,A6
+	MOVE.L	SaModeGot,D0
+	LEA	AhiDrvTags,A1
+	SUB.L	A2,A2
+	JSR	-108(A6)		; AHI_GetAudioAttrsA
+	LEA	AhiDrv,A0
+	LEA	AhiPaulaStr(PC),A1
+.c:	MOVE.B	(A0)+,D1
+	OR.B	#$20,D1			; lower case
+	CMP.B	(A1)+,D1
+	BNE.S	.n
+	TST.B	(A1)
+	BNE.S	.c
+	TST.B	(A0)			; "paula" and no more
+	BNE.S	.n
+	MOVEQ	#-1,D0
+	BRA.S	.x
+.n:	MOVEQ	#0,D0
+.x:	MOVEM.L	(SP)+,D1/A0-A2/A6
+	RTS
+AhiPaulaStr:	DC.B	"paula",0
+	CNOP	0,2
+	ENDC
 
 ; ---- the white noise and the Paula clock, once (OS alive). Uses D0-D3/A0-A1.
 AhiTables:
@@ -843,13 +883,20 @@ AhiWordId:	DC.L	0
 	IFD	AMG_AHIDUMP
 AhiTxtP:	DC.L	AhiTxt
 	ENDC
+	IFD	AMG_AHINOPAULA
+	CNOP	0,4
+AhiDrvTags:	DC.L	$80008065,AhiDrv	; AHIDB_Driver
+		DC.L	$8000007A,32		; AHIDB_BufferLen
+		DC.L	0
+AhiDrv:		DS.B	32
+	ENDC
 AhiOn:		DC.B	0		; AHI open this visit
 AhiPlay:	DC.B	0		; playing (thawed)
 AhiGone:	DC.B	0		; gave up this visit: Paula
 AhiYld:		DC.B	0		; this frame yielded in the wait
 AhiFbd:		DC.B	0		; the play's Forbid is on
 AhiOff:		DC.B	0		; AHIMODE=OFF
-AhiErr:		DC.B	0		; SaOpen's SA_E_* (0 = opened)
+AhiErr:		DC.B	0		; SaOpen's SA_E_* (0 = opened; 6 = AHI_E_PAULA)
 AhiTabOK:	DC.B	0
 AhiAmiga:	DC.B	0		; 2: an NTSC Amiga (as AmgPsgAmiga)
 AhiNMode:	DC.B	$FF		; the noise sample: 4 white, 0 periodic, $FF none yet

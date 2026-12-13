@@ -81,6 +81,9 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V231
+	DC.B	"$VER: AmiMasterGear 2.3.1 (13.12.2026)",0,0
+	ELSE
 	IFD	AMG_V23
 	DC.B	"$VER: AmiMasterGear 2.3 (12.12.2026)",0,0
 	ELSE
@@ -100,6 +103,7 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC

@@ -1,6 +1,6 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 2.3] [--draft]   -> build/release/
+  python tools/make_release.py [--version 2.3.1] [--draft]   -> build/release/
 
 Builds the three programs (`sh build.sh rel23`: AGA, RTG and RTGAHI) and the pad test cartridges
 (tools/padtest_sms.py, needs sjasmplus) and stages:
@@ -8,7 +8,7 @@ Builds the three programs (`sh build.sh rel23`: AGA, RTG and RTGAHI) and the pad
   build/release/AmiMasterGear.info          the drawer's icon
   build/release/AmiMasterGear/
     AGA, AGA.info, RTG, RTG.info            the programs, their icon (release/icons, positions cleared)
-    RTG AHI, RTG AHI.info                   (2.3) build/rel23/RTGAHI, the same icon with the ToolType
+    RTG AHI, RTG AHI.info                   (2.3) build/rel23/RTGAHI (2.3.1: build/rel231/RTGAHI), the same icon with the ToolType
                                             AHIMODE=AUTO (as AmiPCEngine 3.0's RTG AHI icon)
     AmiMasterGear.config                    the RTG program's sample settings (docs/package)
     ReadMe.txt, AmiMasterGear.guide         docs/package/ReadMe.txt, and a guide made from it
@@ -36,9 +36,9 @@ PKG = os.path.join(OUT, "AmiMasterGear")
 ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin"}
 PROGRAMS = {"AGA": "AGA", "RTG": "RTG", "RTG AHI": "RTGAHI"}   # name in the package: build/rel23/<file>
 TOOLTYPES = {"RTG AHI": ["AHIMODE=AUTO"]}                   # 2.3: the RTG AHI icon's ToolTypes
-REL = "rel23"
+RELS = {"2.3": "rel23", "2.3.1": "rel231"}   # sh build.sh <target> per version
 DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026",
-         "2.3": "12.12.2026"}
+         "2.3": "12.12.2026", "2.3.1": "13.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
@@ -256,6 +256,7 @@ def put(path, data):
 
 
 def build_programs(version):
+    REL = RELS[version]
     if subprocess.run(["sh", "build.sh", REL], cwd=ROOT).returncode:
         sys.exit("sh build.sh %s failed" % REL)
     exes = {}
@@ -342,4 +343,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "2.3", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "2.3.1", "--draft" in a)

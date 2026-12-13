@@ -1,9 +1,32 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.3 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 2.3.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 2.3.1 (13 December 2026)
+
+`sh build.sh rel231` builds the three 2.3.1 programs (`build/rel231/AGA`, `RTG` and `RTGAHI`);
+`sh build.sh rel23` still builds the 2.3 ones byte for byte.
+
+### Fixed
+- RTG AHI with one of AHI's own Paula modes (paula.audio) as the AHI mode no longer hangs at
+  Continue (`AMG_AHINOPAULA`, RTG AHI only). Cause: while a game runs the program holds off the
+  Amiga's interrupts, Paula's audio interrupts among them, and paula.audio needs those, so AHI
+  starved, gave up, and the next visit's reopen of the same driver hung. After opening AHI the
+  program now asks which driver the mode uses; for paula.audio it closes AHI again and plays on
+  Paula direct, as AHIMODE=OFF. Other AHI modes (Emu68's HDMI audio among them) are unchanged.
+
+### Checked
+- On an A1200 with a PiStorm (13 Dec, the fix's test build): RTG AHI with AHIMODE=$00020009
+  (Paula 8 bit stereo), Out Run with sound from Paula, Esc and Continue several times, no hang;
+  RTG AHI from its icon (Emu68's HDMI audio), R-Type with sound through the HDMI, Esc and
+  Continue.
+- In WinUAE: the 2.3 program hangs at the first Continue with that mode; the fix's build ran
+  both visits to frame 600 and quit cleanly.
+- The release programs differ from that test build (RTG AHI) and from 2.3's (AGA, RTG) only in
+  the title, About and version strings.
 
 ## 2.3 (12 December 2026)
 
@@ -82,7 +105,7 @@ behind its own switch.
 - RTG AHI with one of AHI's own Paula modes (paula.audio) as the AHI mode: the sound moves to
   Paula after a second or so, then Continue from the menu hangs on a black screen (WinUAE, Paula
   8 bit stereo, 2 of 2 runs). Not seen with Emu68's HDMI audio driver. Workaround: AHIMODE=OFF,
-  or the RTG program.
+  or the RTG program. Fixed in 2.3.1.
 
 ## 2.2 (9 December 2026)
 

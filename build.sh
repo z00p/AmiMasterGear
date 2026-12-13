@@ -10,6 +10,7 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel231                   the 2.3.1 programs: as rel23, 2.3.1 texts, AMG_AHINOPAULA in RTG AHI
 #   sh build.sh rel23                    the 2.3 programs: build/rel23/AGA, RTG and RTGAHI (the RTG AHI program),
 #                                        no build info, 2.3 texts (AMG_V23); see rel23 below
 #   sh build.sh aga21                    the AGA program with the 2.1 fixes that apply to it (2.0 + AGA21):
@@ -205,6 +206,16 @@ if [ "$1" = rel23 ]; then
   OUT=build/rel23/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel23/RTG RELVER=$rv sh "$0" rtgrel23 || exit 1
   OUT=build/rel23/RTGAHI RELVER=$rv VASMDEFS="$VASMDEFS -DAMG_AHI=1 -DAMG_AHICHIP=1" sh "$0" rtgrel23
+  exit $?
+fi
+# rel231 builds the three 2.3.1 programs into build/rel231: rel23 with the 2.3.1 texts (AMG_V231)
+# and, in RTG AHI only, AMG_AHINOPAULA (an AHI Paula-driver mode plays on Paula direct)
+if [ "$1" = rel231 ]; then
+  agadefs="$VASMDEFS"
+  for s in $AGA21 V21 $REL22 $AGA23 V231; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel231/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel231/RTG RELVER=V231 sh "$0" rtgrel23 || exit 1
+  OUT=build/rel231/RTGAHI RELVER=V231 VASMDEFS="$VASMDEFS -DAMG_AHI=1 -DAMG_AHICHIP=1 -DAMG_AHINOPAULA=1" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts
