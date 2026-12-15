@@ -343,7 +343,7 @@ AmgModeSubPos:
 	MOVE.L	MainMenuMenus,D0
 	BEQ.S	.x
 	MOVE.L	D0,A0
-	MOVEQ	#3-1,D1			; the fourth menu: Display
+	MOVEQ	#AMGD_MENU-1,D1		; Display: the fourth menu (the fifth after Sound)
 .m:	MOVE.L	(A0),D0			; mu_NextMenu
 	BEQ.S	.x
 	MOVE.L	D0,A0
@@ -481,7 +481,11 @@ AmgModeFail:	DC.B	0		; the chosen mode did not open: automatic for the rest of t
 AmgModeTold:	DC.B	0
 AmgModePickTx:	DC.B	"Pick mode...",0
 AmgModeAutoTx:	DC.B	"Automatic",0
+	IFD	AMG_SOUNDMENU
+AmgModeMTitle:	DC.B	"Display  ",0	; the pull-down menu; trailing spaces space the menu bar as Juan's titles do
+	ELSE
 AmgModeMTitle:	DC.B	"Display",0	; the pull-down menu
+	ENDC
 AmgModeMItem:	DC.B	"RTG mode: RTG 1920x1080",0	; (AmgModeLabel)
 	EVEN
 ; Juan's menu tables (ControlMenuPick): Display > RTG mode > Pick mode... / Automatic

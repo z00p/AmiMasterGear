@@ -2668,6 +2668,43 @@ MainMenuNewMenu64:
     DC.W    $0009
     DC.L    0,0
 
+	IFD	AMG_SOUNDMENU		; Sound > Sound Output > Paula / AHI, AHI Mode > the mode / Pick AHI
+    DC.B    1,0			; Mode... / Automatic (AmgSndMenu.asm; flags set by AmgSndNm)
+    DC.L    AmgSndMTitle,0
+    DC.W    0
+    DC.L    0,0
+    DC.B    2,0
+    DC.L    AmgSndOutTx,0
+    DC.W    0
+    DC.L    0,0
+AmgSndNmPaula:
+    DC.B    3,0
+    DC.L    AmgSndPaulaTx,0
+    DC.W    $0101
+    DC.L    %10,0
+AmgSndNmAhi:
+    DC.B    3,0
+    DC.L    AmgSndAhiTx,0
+    DC.W    $0001
+    DC.L    %01,0
+AmgSndNmMode:
+    DC.B    2,0
+    DC.L    AmgSndModeTx,0
+    DC.W    $0010
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    AmgSndInfoTx,0
+    DC.W    $0010
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    AmgSndPickTx,0
+    DC.W    0
+    DC.L    0,0
+    DC.B    3,0
+    DC.L    AmgSndAutoTx,0
+    DC.W    0
+    DC.L    0,0
+	ENDC
 	IFD	AMG_RTGMODE
     DC.B    1,0			; Display > RTG mode > Pick mode... / Automatic (AmgRtgMode.asm)
     DC.L    AmgModeMTitle,0
@@ -3329,6 +3366,9 @@ MainMenuDN:
     movem.w (sp)+,d2-d3
     move.l  MainMenuGList,MainMenuWG+4
     move.l  _GadToolsBase,a6
+	IFD	AMG_SOUNDMENU
+	jsr	AmgSndNm		; the Sound menu's ticks and greyed items (AmgSndMenu.asm)
+	ENDC
     lea.l   MainMenuNewMenu0,a0
     lea.l   MTags0,a1
     jsr     CreateMenusA(a6)
@@ -3341,6 +3381,9 @@ MainMenuDN:
     jsr     LayoutMenusA(a6)
 	IFD	AMG_RTGMODE
 	jsr	AmgModeSubPos		; the Display submenus right of their items (AmgRtgMode.asm)
+	ENDC
+	IFD	AMG_SOUNDMENU
+	jsr	AmgSndSubPos		; the Sound submenus right of their items (AmgSndMenu.asm)
 	ENDC
     move.l  Scr,MainMenuSC+4
     moveq   #0,d0

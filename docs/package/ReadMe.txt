@@ -9,41 +9,47 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 13 December 2026. New in 2.3.1: RTG AHI no longer
-hangs at Continue when AHI's mode is one of AHI's own Paula modes.
-New in 2.3: a third program, RTG
-AHI, which plays the sound through AHI (over a PiStorm's HDMI, for
-one), with the sound chip modelled in full and the Game Gear's stereo;
-the short stall about every 1.4 seconds in the RTG programs on a
-PiStorm, fixed; and Save Graphics' RAM item labelled for what it
-saves. 2.2 brought the console's own frame timing, the console and
-region taken from the cartridge, the Master System's border in the
-game's backdrop colour, save states (called frozen games before), and
-fixes for Back to the Future Part III, Wolfchild, Gunstar Heroes on
-AGA, Sushi Nights and the noise after a menu visit. 2.1 brought a
-choice of screen mode for the RTG program, the TMS9918 picture modes
-on RTG and a Display menu. 2.0 brought the RTG program, which shows
-the game on a Picasso96 screen (PiStorm), with a big 1080p menu,
-scanlines and double buffering.
+Version @VERSION@, 15 December 2026. New in 2.4: a Sound menu in both
+programs, where AHI is a choice beside Paula (Paula is the default),
+so the separate RTG AHI program has gone; Insert opens the program's
+drawer when the drawer it remembers has gone; and a fix for the
+TMS9918 Graphic II picture on AGA. 2.3.1 fixed a hang in RTG AHI with
+AHI's own Paula modes. 2.3 brought sound through AHI (over a PiStorm's
+HDMI, for one), with the sound chip modelled in full and the Game
+Gear's stereo, and fixed a short stall about every 1.4 seconds in the
+RTG programs on a PiStorm. 2.2 brought the console's own frame timing,
+the console and region taken from the cartridge, the Master System's
+border in the game's backdrop colour, save states (called frozen games
+before), and fixes for Back to the Future Part III, Wolfchild, Gunstar
+Heroes on AGA, Sushi Nights and the noise after a menu visit. 2.1
+brought a choice of screen mode for the RTG program, the TMS9918
+picture modes on RTG and a Display menu. 2.0 brought the RTG program,
+which shows the game on a Picasso96 screen (PiStorm), with a big 1080p
+menu, scanlines and double buffering.
 
-Three programs, one drawer:
+Two programs, one drawer:
 
   AGA      Juan's AGA display, as in 1.x. Any AGA Amiga with a 68020
            or better; a 68030/50 is enough.
   RTG      the game on a Picasso96 screen, with the big menu. PiStorm-
            class machines with Picasso96 (see "The RTG program").
-  RTG AHI  (2.3) the RTG program with the sound through AHI instead
-           of Paula (see "Sound through AHI"). Its icon has the
-           ToolType AHIMODE=AUTO.
+
+Both play the sound on Paula, or through AHI if you choose it in the
+Sound menu (see "The Sound menu").
 
 Upgrading from 1.x: the old program is called AmiMasterGear. Unpacking
 @VERSION@ over it leaves it in the drawer; delete it (and its icon) or
 keep it. Shell scripts that start AmiMasterGear need the new names.
-Upgrading from 2.0, 2.1 or 2.2: unpacking over it can replace
-AmiMasterGear.config with the sample (Scanlines Off); keep a copy of
-yours first. A 2.x config works as it is (no RtgMode line:
-Automatic), and so does a prefs file from 2.1 or 2.2 (see "Save
-states" and the Black Border note in "The menu").
+Upgrading from 2.x: unpacking over it can replace AmiMasterGear.config
+with the sample (Scanlines Off); keep a copy of yours first. A 2.x
+config works as it is (no RtgMode line: Automatic), and so does a
+prefs file from 2.1 to 2.3.1 (see "Save states" and the Black Border
+note in "The menu"). With an older prefs file the sound starts on
+Paula.
+Upgrading from 2.3 or 2.3.1: RTG AHI is no longer in the package.
+Unpacking over it leaves the old RTG AHI in the drawer; delete it (and
+its icon) or keep it. To play through AHI in RTG, choose Sound > Sound
+Output > AHI and Save Prefs.
 
 While a game runs, AmiMasterGear takes over the machine (both programs).
 Esc goes back to the menu.
@@ -65,12 +71,12 @@ Requirements
   Blizzard 030/50, not on a real 030.
 - asl.library (part of AmigaOS).
 - The RTG program: a PiStorm-class accelerator with Picasso96 and a
-  16-bit screen mode. Tested on an A1200 with a
-  PiStorm (Emu68) on HDMI, and in WinUAE (uaegfx). Without a usable
-  Picasso96 mode it runs as the AGA program.
-- Optional, for the RTG AHI program: AHI 4.x or later (ahi.device)
-  with a driver, such as Emu68's HDMI audio driver on a PiStorm.
-  Without it the program plays on Paula, as RTG does.
+  16-bit screen mode. Tested on an A1200 with a PiStorm (Emu68) on
+  HDMI, and in WinUAE (uaegfx). Without a usable Picasso96 mode it
+  runs as the AGA program.
+- Optional, for sound through AHI: a 68040 or better and AHI 4.x or
+  later (ahi.device) with a driver, such as Emu68's HDMI audio driver
+  on a PiStorm. Without them the programs play on Paula.
 
 
 Installation
@@ -80,8 +86,7 @@ The drawer holds:
 
   AGA                  the AGA program
   RTG                  the RTG program
-  RTG AHI              the RTG program with the sound through AHI
-  AmiMasterGear.config the RTG programs' settings (see "The RTG
+  AmiMasterGear.config the RTG program's settings (see "The RTG
                        program"); the big menu writes to it
   Cartridges           the Insert requester opens here: put your .sms
                        and .gg files in it, or browse to them anywhere.
@@ -99,7 +104,7 @@ start from the @VERSION@ defaults, then Save Prefs again.
 
 Playing a game
 --------------
-Double-click AGA, RTG or RTG AHI. In the menu choose Insert (or Insert
+Double-click AGA or RTG. In the menu choose Insert (or Insert
 Cartridge in the Cartridges menu), pick a cartridge, then Power ON.
 A .sms file runs as a Master System, a .gg file as a Game Gear.
 
@@ -135,9 +140,9 @@ Port 2, is the joystick port (player 1); Port 1 is the mouse port
 (player 2, Master System only). A CD32 pad in Port 1: set Port 1 to
 CD32 Joypad (or KTRL CD32+) and player 2 is on. A joystick in Port 1:
 set it to Amiga JoyStick and tick JoyStick 2 ON in the Options menu.
-Without a prefs file Port 2 is set to CD32 Joypad. With a
-joystick, pick Amiga JoyStick (on CD32 Joypad a plain joystick moves
-but does not fire), then Save Prefs to keep it.
+Without a prefs file Port 2 is set to CD32 Joypad. With a joystick,
+pick Amiga JoyStick (on CD32 Joypad a plain joystick moves but does
+not fire), then Save Prefs to keep it.
 
   Amiga JoyStick   directions, fire = button 1, second fire =
                    button 2. Pause and Start from the keyboard.
@@ -184,18 +189,19 @@ Save states
 -----------
 Save State (Cartridges menu) writes the whole state of the running
 game to a .state file; Load State brings it back. Older versions
-called them frozen games: their .Frozen files load the same way.
-The requester opens in the States drawer (or in a Frozen drawer
-from an older version, if there is no States drawer). Until 2.2
-the requester opened in the AmiMasterGear drawer itself, so older
-saves are most likely there (Parent in the requester). If the
-file can't be written or read, the program says so ("Save state
-not saved!" / "Save state not loaded!").
+called them frozen games: their .Frozen files load the same way. The
+requester opens in the States drawer (or in a Frozen drawer from an
+older version, if there is no States drawer). Until 2.2 the requester
+opened in the AmiMasterGear drawer itself, so older saves are most
+likely there (Parent in the requester). If the file can't be written
+or read, the program says so ("Save state not saved!" / "Save state
+not loaded!").
 
 From 2.2, Load State puts the video chip's address back where it was
-saved (a state saved while a game was loading graphics wrote over the
-first tiles: Gunstar Heroes' sky) and restores the Z80's flag tables
-correctly (0.8 could leave later arithmetic wrong until you quit).
+saved. Before, a state saved while a game was loading graphics came
+back with its first tiles overwritten (Gunstar Heroes' sky). It also
+restores the Z80's flag tables properly: 0.8 could leave later
+arithmetic wrong until you quit.
 
 
 The menu
@@ -239,32 +245,33 @@ hand stays yours. V.Lines is a selector like Speed beside it: Auto,
 or 289 for the 0.8 frame (289 lines' worth of Z80 time at 215 cycles a
 line, as 2.1). It takes effect at Power ON and Continue, and Save Prefs
 keeps it. Prefs saved by earlier versions (V.Lines 289) load as Auto.
-Speed Fast stays outside the console's frame: when the Amiga falls
-behind it gives the Z80 extra lines the console does not have.
+Speed Fast doesn't keep to the console's frame: when the Amiga falls
+behind, it gives the Z80 extra lines that the console doesn't have.
 
 Also from 2.2: the Z80's stack is read through the cartridge's banks
 like any other memory, and a push onto ROM is lost, as on the console.
-Back to the Future Part III: the horse shows (0.8 read the stack from
-the wrong memory when a game pointed it into ROM).
+In Back to the Future Part III the horse now shows (0.8 read the stack
+from the wrong memory when a game pointed it into ROM).
 
 Also from 2.2: the video chip's read-ahead buffer, as on the console.
-Setting the VDP up to read video memory fetches the first byte at once
-and moves the address on; reads return the buffered byte, and writes
-fill the buffer too. Wolfchild (Game Gear): the title logo shows (0.8
-wrote it one byte out of place, red and white blobs).
+When a game sets the chip up to read video memory, the chip fetches
+the first byte straight away and moves the address on; each read
+returns the byte fetched before it, and writes fill the buffer too.
+Wolfchild (Game Gear): the title logo now shows properly (0.8 drew it
+one byte out of place, as red and white blobs).
 
 Also from 2.2, the AGA program: the picture is taken where the
 console's visible lines end (line 168 on the Game Gear, 192 on the
 Master System) instead of line 193, and a game that moves the sprite
 table in the middle of the picture gets each part of the screen drawn
-from its own table, as on the console. Gunstar Heroes: right on AGA
-screens (0.8 mixed in the next frame's sprites, dropped the player
-and garbled the status bar and the weapon icons). RTG already drew
-every line as the console does.
+from its own table, as on the console. Gunstar Heroes now looks right
+on AGA (0.8 mixed in the next frame's sprites, dropped the player and
+garbled the status bar and the weapon icons). RTG already drew every
+line as the console does.
 
 Also from 2.2, the AGA program: lines the game draws with its display
-switched off show the backdrop colour, as on RTG (Sushi Nights: no
-half-built title).
+switched off show the backdrop colour, as on RTG (Sushi Nights' title
+no longer shows half built).
 
 Also from 2.2: Cartridges > Auto-Detect Settings (ticked by default,
 kept by Save Prefs). At Insert the console and Country Code come from
@@ -287,7 +294,8 @@ again. 2.0 and 2.1 played a duller, louder hiss until the game changed
 its noise type (Out Run's engine and skids).
 
 Also from 2.2: Project > Save Graphics' requester opens in a Battery
-drawer next to the program if you make one, else next to the program.
+drawer next to the program if you make one, else in the program's own
+drawer.
 Battery saves (.sav) are not affected: they stay next to the cartridge.
 
 From 2.3: Project > Save Graphics' third item is called RAM as Binary,
@@ -295,15 +303,19 @@ which is what it saves: the cartridge RAM and the console RAM, 32 KB,
 as a binary file. Since 0.8 it was called VRAM as IFF. VRAM as Binary
 below it saves the video memory.
 
+From 2.4: the Sound menu (see "The Sound menu"). And if the drawer
+the Insert requester remembers has gone (a folder deleted since the
+prefs were saved, say), the requester opens in the program's own
+drawer instead of the list of volumes. A GAMES=<folder> ToolType in
+the program's icon names another folder for that.
+
 
 The RTG program
 ---------------
 RTG draws the game itself onto a 16-bit Picasso96 screen and leaves
 the scaling to the display, so every console pixel is the same size.
 It plays the same games as AGA, with the same menu, keys, pads, saves
-and prefs (S:AmiMasterGear.prefs is shared). All of this section is
-true of RTG AHI too: it is the RTG program with the sound through AHI
-(see "Sound through AHI"). The game's speed comes
+and prefs (S:AmiMasterGear.prefs is shared). The game's speed comes
 from the Amiga's timer, at the console's own rate (59.92 Hz NTSC,
 49.70 Hz PAL), never from the display.
 
@@ -341,8 +353,8 @@ differences).
 
 Settings: in AmiMasterGear.config in the program's drawer (plain text,
 "Key = Value" a line, any case; a missing line means the default), or
-as ToolTypes in the RTG or RTG AHI icon, which win over the file for
-that icon.
+as ToolTypes in the RTG icon, which win over the file for that
+icon.
 
   Config line        ToolType        Values (default first)
   Screen             RTGSCREEN=      Sharp, Bigger
@@ -352,8 +364,8 @@ that icon.
                                      blendstrong
   Buffering          BUFFERING=      Double, Single
   Menu               -               Classic (no line: the big menu)
-  -                  AHIMODE=        RTG AHI only: Auto, <mode ID>,
-                                     Off (see "Sound through AHI")
+  -                  AHIMODE=        Off, Auto, <mode ID> (both
+                                     programs; see "The Sound menu")
 
 Screen: Sharp opens 960x540, exactly half of 1080p, with the Master
 System at 2x and the Game Gear at 3x, so a 1080p display shows square
@@ -374,46 +386,84 @@ display's vertical blank, so fast scrolling does not tear. Single draws
 straight to the screen: no missed blanks, but a tear can show in fast
 movement.
 
-From 2.3: on a PiStorm A1200 the RTG programs no longer stall for
-55-72 ms about every 1.4 seconds. The menu's pad and keyboard read,
-which runs once a chipset frame, now waits while the picture is
-flipped in the display's blank, and runs straight after it (up to
-about 5 ms later). Before, every 1.4 seconds the two met and the flip
-missed 3 or 4 blanks.
+From 2.3: on a PiStorm A1200 the RTG program no longer stalls for
+55-72 ms about every 1.4 seconds. The pads and keyboard are read once
+a chipset frame; that read now waits while the picture is flipped in
+the display's blank and runs straight after it (up to about 5 ms
+later). Before, the two met every 1.4 seconds and the flip missed 3
+or 4 blanks.
+
+
+The Sound menu
+--------------
+From 2.4 the AGA and the RTG program both have a Sound menu, after
+Options, and AHI is a choice in both. (2.3 had a separate RTG AHI
+program for that.)
+
+  Sound Output  Paula: the Amiga's own sound chip. The default.
+                AHI: through AHI, on an AHI sound card or the
+                PiStorm's HDMI audio. Greyed below a 68040 (on a
+                68030 the game can't spare the time).
+  AHI Mode      the first line shows the mode in use, for example
+                "AHI: UAE :16 bit HIFI Stereo++", or "AHI default".
+                Pick AHI Mode... opens AHI's mode requester; picking
+                a mode also sets Sound Output to AHI, and Cancel
+                changes nothing. Automatic uses AHI Prefs' default
+                mode. Greyed while Sound Output is Paula.
+
+Changes take effect at the next Power ON or Continue. Save Prefs
+keeps them (an older prefs file loads as Paula).
+
+Tip: on a PiStorm's HDMI audio, the low latency mode plays more
+smoothly.
+
+AHI on the AGA screen is untested. With the PiStorm's HDMI sound
+(Emu68 HDMI modes) it's only heard if the AGA picture also goes out
+through that HDMI; other AHI drivers (WinUAE, sound cards) play as
+normal. With an Emu68 HDMI mode the AGA program says so in a requester
+when you choose AHI or pick the mode, and while AHI is the choice the
+menu title reads "Sound: AHI (AGA: heard only with the AGA picture on
+the PiStorm HDMI)".
+
+AHIMODE=OFF|AUTO|<mode ID> (a ToolType of the program's icon, or a
+word on the Shell line) wins over the saved setting for that run; a
+choice in the menu replaces it until you quit. OFF is Paula, AUTO is
+AHI with AHI Prefs' default mode, $001F0012 (or 0x001F0012) is AHI
+with that mode; a mode that is gone gives the saved one, then the
+default. From a Shell: RTG AHIMODE=OFF
+
+After a game that should have used AHI, the menu's title bar says
+what the sound played on:
+
+  Sound: AHI: <mode name>
+  Sound: Paula (no ahi.device)
+  Sound: Paula (the AHI mode didn't open)
+  Sound: Paula (AHI stopped, Paula took over)
+  Sound: Paula (AHI mode too slow: pick a low latency mode)
+  Sound: Paula (AHI needs a 68040 or 68060)
+  Sound: Paula (an AHI Paula mode: Paula plays direct)
 
 
 Sound through AHI
 -----------------
-The RTG AHI program (2.3): while a game runs on the RTG display, its
-sound plays through AHI instead of Paula. On a PiStorm A1200 with
-Emu68's HDMI audio driver as AHI's default mode, the sound comes out
-of the HDMI with the picture.
+With Sound Output on AHI, the program plays the console's sound chip
+(the SN76489) itself, modelled as the Mesen emulator models it: the
+three tones and the noise channel with its shift register (white and
+periodic noise), the chip's 2 dB volume steps, each write to the chip
+at its place in the frame, mixed in 16-bit stereo at 48 kHz, each
+channel smoothed over each output sample, through Mesen's output
+filter. The Game Gear's stereo works: each channel left, right or
+both, as the game sets it (Gunstar Heroes); the Master System plays
+every channel in the middle. On Paula the tones are square waves and
+the noise comes from samples, with the channels fixed to the left or
+right speaker.
 
-It plays the console's sound chip (the SN76489) itself, modelled as
-the Mesen emulator models it: the three tones and the noise channel
-with its shift register (white and periodic noise), the chip's 2 dB
-volume steps, each write to the chip at its place in the frame, mixed
-in 16-bit stereo at 48 kHz, each channel smoothed over each output
-sample, through Mesen's output filter. The Game Gear's stereo works:
-each channel left, right or both, as the game sets it (Gunstar
-Heroes); the Master System plays every channel in the middle. The
-other two programs play the tones as Paula square waves and the noise
-from samples, with the channels fixed to the left or right speaker.
-In our tests on an A1200 the sound was within 0.7 dB of Mesen's in
-every frequency band.
+AHI's own Paula modes (paula.audio) play on Paula direct, which is
+what those modes would do anyway (from 2.3.1).
 
-AHIMODE=AUTO|<mode ID>|OFF, as a ToolType of the RTG AHI icon or a
-word on the Shell line, picks the AHI mode: AUTO (the default) is AHI
-Prefs' default mode, AHIMODE=$001F0012 the mode with that ID (hex),
-OFF plays on Paula, as the RTG program. The AGA display (no usable
-Picasso96 mode), a missing ahi.device, a mode that won't open or a
-driver that stops answering play on Paula too, and so do AHI's own
-Paula modes (paula.audio): the program plays on Paula itself, which
-is what those modes would do (2.3.1). The menu does not show which
-is playing.
-
-The mix takes about 1.7 to 1.9% of a PiStorm A1200's frame. From a
-Shell, put the program's name in quotes: "RTG AHI" AHIMODE=OFF
+Measured on an A1200 with a PiStorm in 2.3, on RTG: the sound within
+0.7 dB of Mesen's in every frequency band, and the sound mixing about
+1.7 to 1.9% of a frame.
 
 
 Not supported
@@ -423,7 +473,7 @@ Not supported
   uses it).
 - Light gun, paddle, 3-D glasses, the Game Gear link cable.
 - Cartridges over 4 MB.
-- The RTG programs: no screen surround or LCD blend yet.
+- The RTG program: no screen surround or LCD blend yet.
 
 
 Tried on real hardware
@@ -442,17 +492,21 @@ a prefs file (WinUAE only). 1.3: Jumping Jack'son's bass recorded by
 line-in from the A1200 with the noise fix, and the 1.3 candidate run
 there. The long-name fix was tested in WinUAE (a second Insert after a
 69-character name).
+
 No real 68030 was to hand: its speed is the WinUAE measurement only.
+
 2.0, the RTG program, on an A1200 with a PiStorm (Emu68), HDMI 1080p60:
 Micro Machines NTSC and PAL with Buffering = Double (no tearing), Sonic
 with Scanlines On, Hard 50%, the big menu, and the scanline settings
 kept in the config. At 1080p50: the frame timing logged with Single
 and with Double (Micro Machines).
+
 2.1, RTG, same machine at 1080p60: Black Sea Treasure Hunters in the
 TMS modes and in a mode picked with Pick mode..., the Display menu and
 its ticks, the big menu, Silver Valley (.sms), GG Aleste 3 (.gg),
 Scanlines and Style kept across a restart, the System choice kept by
 Save Prefs, Sonic. AGA: the 2.1 titles and About.
+
 2.2, both programs, same machine (RTG at 1080p60, AGA on the native
 output), with the test builds the release was made from: the border in
 Power Strike II, Shinobi World, Phantasy Star, Micro Machines and
@@ -468,21 +522,32 @@ and 50 Hz, V.Lines Auto and 289); Back to the Future Part III's horse
 and title, Wolfchild's logo, Gunstar Heroes on AGA. In WinUAE only: a
 2.1 prefs file loading with Black Border off once, a game writing its
 battery save, loading a .Frozen file from 2.1.
+
 2.3, same machine at 1080p60, with Emu68's HDMI audio driver at 48 kHz
 for AHI: the RTG AHI program's sound recorded from the HDMI in 30
 seconds of Gunstar Heroes, Out Run, Sonic and Streets of Rage 2
 (clean, within 0.7 dB of Mesen in every band, the Game Gear's stereo
-as Mesen's, the mix 1.7-1.9% of a frame), and the stall fix in the RTG
+as Mesen's, mixing 1.7-1.9% of a frame), and the stall fix in the RTG
 program (Sonic, Gunstar Heroes, Out Run: 22-23 stalls in 30 seconds
 before, none after) and in RTG AHI (Gunstar Heroes: none).
 Then the release programs played on the same A1200: RTG AHI with Out
 Run, Sonic, Gunstar Heroes and Streets of Rage 2 (sound through the
 HDMI, Esc and Continue), RTG and AGA with Sonic and Out Run, and the
 Save Graphics and About menus.
+
 2.3.1, same machine: RTG AHI with AHIMODE=$00020009 (Paula 8 bit
 stereo), Out Run with sound from Paula, Esc and Continue several
 times (2.3 hung at the first Continue); RTG AHI from its icon with
 the HDMI audio driver, R-Type, Esc and Continue.
+
+2.4, same machine, with the Sound menu test builds the release was
+made from: the Sound menu in both programs, Paula and AHI, Sonic
+through Emu68's HDMI audio on RTG, AHI and its mode kept by Save Prefs
+across a restart, Pick AHI Mode... on the classic and the big menu,
+the AGA warning requester, AGA with AHI's Paula 14 bit mode, and a
+long mode name shown in full in the AHI Mode submenu. The Graphic II
+fix was tested in WinUAE. Not tried on hardware: AHI heard on the AGA
+screen, and Insert when the drawer it remembers has gone.
 
 
 Known differences
@@ -491,8 +556,8 @@ Known differences
   reported as version 0.8 did (a flag that changes on each read), not
   from the sprites.
 - AGA: an occasional one-frame black flicker during play was seen on
-  an A1200 in 1.2 (Micro Machines); not seen in 2.2's tests, cause
-  never found.
+  an A1200 in 1.2 (Micro Machines); not seen since, cause never
+  found.
 - RTG, Buffering = Double with the display at 50 Hz: about 4% of frames
   miss the display's blank and show a frame late, a small judder. At
   60 Hz it is clean. Workaround: Buffering = Single, or 60 Hz output.
@@ -532,5 +597,6 @@ they are copyright of their owners.
 Source and problems
 -------------------
 The source is at https://github.com/z00p/AmiMasterGear. Please report
-problems there (Issues) with the game, the Joy-Control setting, your
-machine (CPU or accelerator, or emulator) and what you saw.
+problems there (Issues) with the game, the program (AGA or RTG), the
+Sound Output and Joy-Control settings, your machine (CPU or
+accelerator, or emulator) and what you saw.

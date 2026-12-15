@@ -402,6 +402,10 @@ AhiChipRender:
 	MOVEQ	#0,D7
 	MOVE.W	AhiN,D7
 	BEQ	.end
+	IFD	AMG_SOUNDMENU
+	MOVE.L	AhiSpanFix,D6		; the AGA display: the chip's own clock a sample (AmgSndMenu.asm),
+	BNE.S	.fix			; as the Amiga's frame is not the console's
+	ENDC
 	TST.B	AmgFrmAuto		; the frame's Z80 cycles
 	BEQ.S	.typ
 	MOVE.W	AmgFrmN,D0
@@ -414,6 +418,9 @@ AhiChipRender:
 .cy:	LSL.L	#4,D0			; / 16 steps, x 256
 	DIVU.L	D7,D0
 	MOVE.L	D0,D6			; the span, 24.8 steps
+	IFD	AMG_SOUNDMENU
+.fix:
+	ENDC
 	MOVE.L	AhiLogP,AhiLogE
 	LEA	AhiLog,A4
 	BSR	AhiChipIdx

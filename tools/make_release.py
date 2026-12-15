@@ -1,15 +1,15 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 2.3.1] [--draft]   -> build/release/
+  python tools/make_release.py [--version 2.4] [--draft]   -> build/release/
 
-Builds the three programs (`sh build.sh rel23`: AGA, RTG and RTGAHI) and the pad test cartridges
-(tools/padtest_sms.py, needs sjasmplus) and stages:
+Builds the programs (2.4: `sh build.sh rel24`, AGA and RTG; 2.3 and 2.3.1: rel23 / rel231, AGA,
+RTG and RTGAHI) and the pad test cartridges (tools/padtest_sms.py, needs sjasmplus) and stages:
 
   build/release/AmiMasterGear.info          the drawer's icon
   build/release/AmiMasterGear/
     AGA, AGA.info, RTG, RTG.info            the programs, their icon (release/icons, positions cleared)
-    RTG AHI, RTG AHI.info                   (2.3) build/rel23/RTGAHI (2.3.1: build/rel231/RTGAHI), the same icon with the ToolType
-                                            AHIMODE=AUTO (as AmiPCEngine 3.0's RTG AHI icon)
+    RTG AHI, RTG AHI.info                   2.3 and 2.3.1 only: build/rel23/RTGAHI (build/rel231/RTGAHI), the same icon
+                                            with the ToolType AHIMODE=AUTO. 2.4 has none: AHI is in the Sound menu
     AmiMasterGear.config                    the RTG program's sample settings (docs/package)
     ReadMe.txt, AmiMasterGear.guide         docs/package/ReadMe.txt, and a guide made from it
     CHANGES.txt, NOTICE.txt                 from CHANGES.md and NOTICE.md (ASCII, 79 columns)
@@ -34,11 +34,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "release")
 PKG = os.path.join(OUT, "AmiMasterGear")
 ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin"}
-PROGRAMS = {"AGA": "AGA", "RTG": "RTG", "RTG AHI": "RTGAHI"}   # name in the package: build/rel23/<file>
+PROGRAMS3 = {"AGA": "AGA", "RTG": "RTG", "RTG AHI": "RTGAHI"}  # 2.3, 2.3.1: name in the package: build/<rel>/<file>
+PROGRAMS2 = {"AGA": "AGA", "RTG": "RTG"}                     # 2.4: AHI is a Sound menu choice in both
+PROGRAMS = PROGRAMS3                                         # set per version in stage()
 TOOLTYPES = {"RTG AHI": ["AHIMODE=AUTO"]}                   # 2.3: the RTG AHI icon's ToolTypes
-RELS = {"2.3": "rel23", "2.3.1": "rel231"}   # sh build.sh <target> per version
+RELS = {"2.3": "rel23", "2.3.1": "rel231", "2.4": "rel24"}   # sh build.sh <target> per version
 DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026",
-         "2.3": "12.12.2026", "2.3.1": "13.12.2026"}
+         "2.3": "12.12.2026", "2.3.1": "13.12.2026", "2.4": "15.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
@@ -287,6 +289,8 @@ def unfinished(texts):
 
 
 def stage(version, draft=False):
+    global PROGRAMS
+    PROGRAMS = PROGRAMS2 if version == "2.4" else PROGRAMS3
     exes = build_programs(version)
     pads = pad_tests()
     if os.path.isdir(OUT):
@@ -343,4 +347,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "2.3.1", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "2.4", "--draft" in a)

@@ -358,6 +358,12 @@ AmgScrTitle:	AMGBUILD
 AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
 	ELSE
+	IFD	AMG_V24			; the 2.4 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 2.4",0
+AmgSTitle:	DC.B	"AmiMasterGear 2.4.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 2.4",0
+AmgScrTitle:	DC.B	"AmiMasterGear 2.4 Screen.",0
+	ELSE
 	IFD	AMG_V231		; the 2.3.1 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 2.3.1",0
 AmgSTitle:	DC.B	"AmiMasterGear 2.3.1.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
@@ -412,10 +418,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V24
+AmgAb0:		DC.B	"AmiMasterGear 2.4",0
 	ELSE
 	IFD	AMG_V231
 AmgAb0:		DC.B	"AmiMasterGear 2.3.1",0
@@ -439,6 +449,7 @@ AmgAb0:		DC.B	"AmiMasterGear 1.3",0
 AmgAb0:		DC.B	"AmiMasterGear 1.2",0
 	ELSE
 AmgAb0:		DC.B	"AmiMasterGear 1.1",0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -1152,7 +1163,8 @@ AmgTmsText:
 ; Graphic II: 32x24 cells of 8x8; the screen in thirds, each with its own 256 patterns and colour
 ; rows (one colour byte per pattern row: high nibble for set bits, low for clear), with the
 ; table masks in registers 3 and 4. A cell is drawn again when its name, pattern or colour row is
-; written, or after a register change.
+; written, or after a register change. 2.4 (AMG_TMSFULL): a register change or a new TMS mode
+; draws every cell; 2.3.1 marked no row new then, so only cells in written blocks were drawn.
 AmgTmsG2:
 	MOVEQ	#0,D0
 	MOVE.B	VDPRegs+4,D0
@@ -1186,7 +1198,11 @@ AmgTmsG2:
 	LEA	PantGfxFast,A2
 	LEA	TabBorGfx,A6
 	MOVEQ	#0,D7			; row 0-23
+	IFD	AMG_TMSFULL
+.row:	MOVEQ	#-1,D0			; are this row's names new? (a whole redraw: yes)
+	ELSE
 .row:	MOVEQ	#0,D0			; are this row's names new?
+	ENDC
 	TST.B	AmgTmsFull
 	BNE.S	.rnew
 	MOVE.L	D5,D1

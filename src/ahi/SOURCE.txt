@@ -1,3 +1,9 @@
-ahi-framework (asm/) commit f7128e4, copied byte for byte: sndahi.s, sndmode.s, sndthaw.s.
+ahi-framework (asm/), copied byte for byte: sndahi.s and sndthaw.s from commit adff81b (sndahi
+API 2), sndmode.s from 74f1b99 (sndmode API 2; Pick AHI Mode's width from the font's tf_XSize):
+  sndahi.s   md5 b47f8835643487157420a0095f7175f8
+  sndmode.s  md5 6b94522b836c31fa4686cbe8ff4f462b
+  sndthaw.s  md5 265dcee774f591f2d0d0b4897e1d41ec
+Before: f7128e4 (API 1), which the 2.3.1 release (08e1362) was built with; rel231's RTG AHI
+program differs from the release since this copy, build 2.3.1 from 08e1362.
 Fix bugs there first, then copy.
 Licence: MIT, in LICENSE here (the files say "../LICENSE", their place in ahi-framework).

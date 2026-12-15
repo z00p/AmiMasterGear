@@ -1,9 +1,84 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.3.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 2.4 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 2.4 (15 December 2026)
+
+`sh build.sh rel24` builds the two 2.4 programs (`build/rel24/AGA` and `RTG`): the Sound menu
+switches `AMG_SOUNDMENU`, `AMG_AHI`, `AMG_AHICHIP`, `AMG_AHINOPAULA`, `AMG_GAMESDIR` and
+`AMG_SUBFIT`, the Graphic II fix `AMG_TMSFULL`, and the 2.4 texts (`AMG_V24`). There is no RTG
+AHI program any more. `sh build.sh rel231` and `rel23` still build 2.3.1's and 2.3's AGA and RTG
+byte for byte; their RTG AHI now carries the newer AHI module, so those RTG AHI programs build
+byte for byte from tags v2.3.1 and v2.3. `sh build.sh snd` builds the Sound menu test programs
+(the build number in the titles).
+
+### Sound menu
+- A Sound menu in both programs (classic and big menu), after Options and before Display, as in
+  AmiMSX 6.1. AHI is now a choice in both programs, so the separate RTG AHI program has gone.
+  - Sound Output: Paula, the Amiga's own sound chip, as always and the default; or AHI, on an
+    AHI sound card or the PiStorm's HDMI audio. AHI is greyed below a 68040.
+  - AHI Mode: a line with the mode in use ("AHI: UAE :16 bit HIFI Stereo++", or "AHI default"),
+    Pick AHI Mode... and Automatic (AHI Prefs' default mode). Greyed while Sound Output is
+    Paula. The submenu is as wide as its text, and long mode names show in full.
+  - Pick AHI Mode... opens AHI's mode requester in the middle of the menu, in the menu's font,
+    with the mode in use and 48 kHz already selected. Picking a mode also sets Sound Output to
+    AHI; Cancel changes nothing.
+  - Changes take effect at the next Power ON or Continue. Save Prefs keeps them (prefs bytes
+    $130-$13B: a "Snd1" marker, the output and the mode ID). An older prefs file loads as Paula.
+  - AHIMODE=OFF|AUTO|<ID>, as a ToolType or a Shell word, wins over the saved setting for that
+    run; a choice in the menu replaces it until the program quits.
+  - After a game that should have used AHI, the menu's title bar says what played: "Sound: AHI:
+    <mode name>" or "Sound: Paula (<reason>)": no ahi.device, the AHI mode didn't open, AHI
+    stopped, AHI mode too slow (pick a low latency mode), AHI needs a 68040 or 68060, or an AHI
+    Paula mode.
+- Through AHI both programs play the sound chip as 2.3's RTG AHI did: modelled as in Mesen 2, in
+  16-bit stereo at 48 kHz, with the Game Gear's stereo. AHI's own Paula modes play on Paula
+  direct, as in 2.3.1.
+- AHI on the AGA screen is untested. With the PiStorm's HDMI audio (Emu68 HDMI modes) it's only
+  heard if the AGA picture also goes out through that HDMI; other AHI drivers (WinUAE, sound
+  cards) play as normal. With an Emu68 HDMI mode the AGA program shows an "AHI on the AGA screen"
+  requester when Sound Output is switched to AHI or a mode is picked (not at start-up), and while
+  AHI is the choice the menu title reads "Sound: AHI (AGA: heard only with the AGA picture on the
+  PiStorm HDMI)". The RTG program has no warning.
+- The AHI module (`src/ahi/`) is ahi-framework's newer copy (sndahi adff81b, sndmode 74f1b99),
+  for the requester's size, place and preselection, and a stall check sized from the AHI mode.
+
+### Insert
+- If the drawer Insert's requester remembers has gone (a folder deleted since the prefs were
+  saved), the requester opens in the program's own drawer instead of the list of volumes
+  (`AMG_GAMESDIR`). A GAMES=<folder> ToolType in the program's icon names another folder.
+
+### Fixed
+- AGA, the TMS9918 Graphic II mode: a register change, or a switch into the mode, now draws the
+  whole picture again (`AMG_TMSFULL`). Before, only the cells whose video memory had been written
+  that frame were drawn, and the rest waited for the game's next write to them. Found while
+  testing other TMS9918 software. The RTG program draws these modes a line at a time and never
+  had it.
+
+### Package
+- Two programs, AGA and RTG, and their icons. RTG AHI has gone (AHI is in the Sound menu).
+  Unpacking over 2.3 or 2.3.1 leaves RTG AHI in the drawer; delete it and its icon, or keep it.
+- The sample AmiMasterGear.config's notes name the RTG program only.
+
+### Checked
+- On an A1200 with a PiStorm (Emu68), HDMI 1080p60, the Sound menu test builds (13-15 Dec): the
+  menu in both programs, Paula and AHI, Sonic through Emu68's HDMI audio on RTG, AHI and the mode
+  kept by Save Prefs across a restart, Pick AHI Mode... on the classic and the big menu, the AGA
+  warning requester, AGA with AHI's Paula 14 bit mode, and a long mode name ("Emu68 HDMI:16 bit
+  stereo 48 kHz (low latency)") in full in the AHI Mode submenu (test build 208).
+- The release programs are test builds 207 (AGA) and 208 (RTG) plus the Graphic II fix (one byte
+  in each) and the 2.4 titles, About and version string, checked hunk by hunk.
+- The Graphic II fix: of 674 Master System and Game Gear titles run in Mesen 2 (2400 frames
+  each), only F-16 Fighting Falcon uses a TMS mode. In WinUAE, F-16 and
+  Black Sea Treasure Hunters (Game Gear homebrew) give the same AGA and RTG pictures with and
+  without the fix, and F-16's match Mesen's. Games in the Master System's own mode don't reach
+  the changed byte: Sonic, Out Run and GG Aleste II run at the same speed with and without it,
+  within run-to-run noise (WinUAE 030/50 rig).
+- Not tried on hardware: AHI heard on the AGA screen, and Insert's requester when the drawer it
+  remembers has gone.
 
 ## 2.3.1 (13 December 2026)
 
@@ -56,7 +131,7 @@ behind its own switch.
 - Play runs under Forbid and gives the system the CPU only in the wait at the end of each
   frame, on the task's own stack, since the Z80 core keeps A7 for its own use (ahi-framework's
   T-yield); AHI's interrupts (INTEN, EXTER, SOFTINT) stay on through the takeover.
-- On an A1200 with a PiStorm the mix takes 1.7-1.9% of a frame.
+- On an A1200 with a PiStorm the sound mixing takes 1.7-1.9% of a frame.
 
 ### RTG: no stall every 1.4 seconds
 - Both RTG programs (`AMG_PANCOP`, `src/AmgRtg.asm`): Juan's copper interrupt (the pads and
@@ -76,7 +151,7 @@ behind its own switch.
 - On an A1200 with a PiStorm (Emu68), HDMI 1080p60, Emu68's HDMI audio driver at 48 kHz: RTG AHI
   test builds, 30 s of Gunstar Heroes, Out Run, Sonic and Streets of Rage 2 each, recorded from
   the HDMI: no grit, within 0.7 dB of Mesen 2 in every band from 63 Hz to 16 kHz, Gunstar
-  Heroes' stereo as Mesen's (L/R correlation 0.59 / 0.59), the mix 1.73-1.87% of a frame. The
+  Heroes' stereo as Mesen's (L/R correlation 0.59 / 0.59), mixing 1.73-1.87% of a frame. The
   stall fix in an RTG test program: pans over 25 ms in 30 s of Sonic, Gunstar Heroes and Out Run
   22-23 before, 0 after (every stall had started with the beam at lines 184-186); RTG AHI with
   it: 0 (Gunstar Heroes).

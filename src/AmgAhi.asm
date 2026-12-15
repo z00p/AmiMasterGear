@@ -42,14 +42,16 @@
 ; (E clocks); AMG_AHICYC=n (AUTOTEST) leaves for the menu at AutoTest frames n and 2n and comes
 ; back with Continue (the menu's AutoTest loop).
 
+	IFND	AMG_SOUNDMENU		; (the Sound menu: AHI in the AGA program too, AmgSndMenu.asm)
 	IFND	AMG_RTG
 	FAIL	"AMG_AHI needs AMG_RTG"
 	ENDC
-	IFND	AMG_PSG
-	FAIL	"AMG_AHI needs AMG_PSG"
-	ENDC
 	IFND	AMG_RTGMODE
 	FAIL	"AMG_AHI needs AMG_RTGMODE (the Shell word's hook)"
+	ENDC
+	ENDC
+	IFND	AMG_PSG
+	FAIL	"AMG_AHI needs AMG_PSG"
 	ENDC
 
 ; the module first (its equates are used below)
@@ -119,6 +121,9 @@ AhiArgs:
 ; ---- Workbench start (AmgModeTT, from AmgCfgRead): the AHIMODE ToolType, D5 = the icon's
 ; ToolTypes (0: none), A6 = icon.library. Keeps every register.
 AhiTT:
+	IFD	AMG_GAMESDIR
+	JSR	AmgGamesTT		; GAMES= (AmgSndMenu.asm)
+	ENDC
 	MOVEM.L	D0-D1/A0-A1,-(SP)
 	TST.L	D5
 	BEQ.S	.x
@@ -157,24 +162,44 @@ AhiRunOpen:
 	CLR.L	AhiCostE
 	CLR.L	AhiCostF
 	CLR.B	AhiErr
+	IFD	AMG_SOUNDMENU
+	CLR.L	AhiHookF
+	CLR.B	AhiNote
+	SF	AhiWantV
+	JSR	AmgSndWant		; the Sound menu's Output (or the AHIMODE word): AHI? (AmgSndMenu.asm)
+	BEQ	.x			; Paula (the default)
+	ST	AhiWantV
+	TST.B	AmgSnd040
+	BEQ	.x			; AHI needs a 68040 or 68060: Paula
+	ELSE
 	TST.B	AmgRtgOn
 	BEQ	.x			; no RTG screen: the AGA picture, Paula
 	TST.B	AhiOff
 	BNE	.x			; AHIMODE=OFF
+	ENDC
 	MOVE.B	#SA_E_DEVICE,AhiErr
 	JSR	SaLib
 	TST.L	D0
 	BEQ	.x			; no ahi.device
 	MOVE.L	AhiWordK,D0
 	MOVE.L	AhiWordId,D1
+	IFD	AMG_SOUNDMENU
+	MOVE.L	DirPrefs+AMGS_PMODE,D2	; the Sound menu's AHI mode (0 = AHI Prefs' default)
+	ELSE
 	MOVEQ	#0,D2			; no prefs ID (yet)
+	ENDC
 	JSR	SmResolve
 	LEA	AhiCfg,A0
 	MOVE.L	D0,SA_MODE(A0)
 	MOVE.L	#AHI_RATE,SA_RATE(A0)
 	MOVE.L	4.W,A1
 	MOVE.L	$238(A1),SA_EFREQ(A0)	; ex_EClockFrequency: AmgRtgPer's ticks
+	IFD	AMG_SOUNDMENU
+	JSR	AhiFrameT		; E clocks a frame: RTG's pacing clock, or the AGA beam's (AmgSndMenu.asm)
+	MOVE.L	D0,SA_FRAMET(A0)
+	ELSE
 	MOVE.L	AmgRtgPer,SA_FRAMET(A0)	; E clocks a console frame: the pacing clock
+	ENDC
 	JSR	SaOpen
 	MOVE.B	D1,AhiErr
 	TST.L	D0
@@ -195,6 +220,12 @@ AhiRunOpen:
 .drv:
 	ENDC
 	ST	AhiOn
+	IFD	AMG_SOUNDMENU
+	LEA	AhiPlayLab,A0		; "AHI: <mode name>" for the title after the game
+	MOVE.L	SaModeGot,D0
+	JSR	SmLabel
+	JSR	AhiSpanSet		; the AGA display: the chip's span from its own clock
+	ENDC
 	BSR	AhiTables
 	IFD	AMG_AHIDUMP
 	BSR	AhiDumpAlloc
@@ -300,6 +331,7 @@ AhiCop:
 	MOVE.W	#$8004,$DFF09C
 .x:	RTS
 
+	IFD	AMG_RTG		; (the AGA program with the Sound menu has no RTG display)
 ; ---- AmgRtgFrame's wait while AHI plays (BufBasura): StYield runs AhiWaitBody on the task's
 ; stack with the OS let in. Out: D0 = now (AmgRtgNow). D2-D7/A2-A6 kept.
 AhiRtgWait:
@@ -338,6 +370,7 @@ AhiWaitBody:
 	SUB.L	AmgRtgDue,D0
 	BMI.S	AhiWaitBody
 	RTS
+	ENDC
 
 AhiNoWait:
 	RTS
@@ -349,11 +382,18 @@ AmgAhiToca:
 	BEQ.S	.paula
 	TST.B	AhiGone
 	BEQ.S	.ahi
-.paula:	JMP	AmgPsgPlay
+.paula:
+	IFD	AMG_SNDTEST
+	BSR	AhiCyc			; test: the visits on Paula leave for the menu too
+	ENDC
+	JMP	AmgPsgPlay
 .ahi:	MOVEM.L	D2-D7/A0-A5,-(SP)
 	TST.B	AhiPlay
 	BNE.S	.p
 	BSR	AhiStart
+	IFD	AMG_SOUNDMENU
+	CLR.L	AhiHookL		; (SaStart cleared SaHooks)
+	ENDC
 .p:	TST.B	AhiYld
 	BNE.S	.y
 	LEA	AhiNoWait(PC),A0	; no wait this frame (late, Turbo): the OS's window all the same
@@ -367,6 +407,14 @@ AmgAhiToca:
 	ADDQ.L	#1,AhiFrm
 	IFD	AMG_AHICYC
 	BSR	AhiCyc
+	ENDC
+	IFD	AMG_SOUNDMENU
+	MOVE.L	SaHooks,D0		; the frames a hook came in (the "too slow" title: a bursty mode)
+	CMP.L	AhiHookL,D0
+	BEQ.S	.nh
+	MOVE.L	D0,AhiHookL
+	ADDQ.L	#1,AhiHookF
+.nh:
 	ENDC
 	JSR	SaFrame
 	TST.L	D1
@@ -616,6 +664,9 @@ AhiLeave:
 ; ---- AmgRtgClose's start, OS alive (the machine given back). Keeps every register.
 AhiRunClose:
 	MOVEM.L	D0-D7/A0-A6,-(SP)
+	IFD	AMG_SOUNDMENU
+	JSR	AhiNoteSet		; what the sound played on, for the title (AmgSndMenu.asm)
+	ENDC
 	TST.B	AhiOn
 	BEQ.S	.nf
 	LEA	AhiSt,A0
@@ -633,6 +684,9 @@ AhiRunClose:
 .np:
 	IFD	AMG_AHIDUMP
 	BSR	AhiReport
+	ENDC
+	IFD	AMG_SOUNDMENU
+	JSR	AhiTell			; the menu's screen title: "Sound: ..." (AmgSndMenu.asm)
 	ENDC
 	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
@@ -722,7 +776,11 @@ AhiReport:
 	MOVE.L	AhiLateL,(A1)+
 	MOVE.L	AhiCostE,(A1)+
 	MOVE.L	AhiCostF,(A1)+
+	IFD	AMG_SOUNDMENU
+	MOVE.L	AhiCfg+SA_FRAMET,(A1)+	; the frame's E clocks given to the module (RTG or AGA)
+	ELSE
 	MOVE.L	AmgRtgPer,(A1)+
+	ENDC
 	MOVEQ	#0,D0
 	MOVE.B	AhiGone,D0
 	MOVE.L	D0,(A1)+

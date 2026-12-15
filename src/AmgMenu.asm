@@ -1221,7 +1221,7 @@ bm_menutest:
 	bsr	bm_delay
 	moveq	#3,d0
 	jsr	AutoGrab
-	moveq	#3,d0			; Display (the button still down)
+	moveq	#AMGD_MENU,d0			; Display (the button still down)
 	bsr	bm_mtmenu
 	beq	.up
 	bsr	bm_mttitle
@@ -1244,7 +1244,7 @@ bm_menutest:
 .up:	bsr	bm_rup
 	moveq	#50,d1
 	bsr	bm_delay
-	moveq	#3,d0			; Display > RTG mode > Automatic
+	moveq	#AMGD_MENU,d0			; Display > RTG mode > Automatic
 	bsr	bm_mtmenu
 	beq.s	.ex
 	bsr	bm_mttitle
@@ -1694,7 +1694,7 @@ bm_cfgtest:
 .up:	bsr	bm_inup
 	moveq	#50,d1
 	bsr	bm_delay
-	moveq	#3,d0			; Display > RTG mode > Automatic
+	moveq	#AMGD_MENU,d0			; Display > RTG mode > Automatic
 	bsr	bm_mtmenu
 	beq.s	.ex
 	bsr	bm_mttitle

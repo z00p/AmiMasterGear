@@ -10,6 +10,8 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel24                    the 2.4 programs: build/rel24/AGA and RTG (snd's, AMG_TMSFULL in,
+#                                        no build info, 2.4 texts: AMG_V24); no RTG AHI program
 #   sh build.sh rel231                   the 2.3.1 programs: as rel23, 2.3.1 texts, AMG_AHINOPAULA in RTG AHI
 #   sh build.sh rel23                    the 2.3 programs: build/rel23/AGA, RTG and RTGAHI (the RTG AHI program),
 #                                        no build info, 2.3 texts (AMG_V23); see rel23 below
@@ -19,6 +21,8 @@
 #                                        (as rtg's): build/aga22/AmiMasterGear
 #   sh build.sh rtg                      the RTG test program (1.3 + AMG_RTG, src/AmgRtg.asm; half-1080 game mode, the menu on RTG, AmiMasterGear.config screen options, the build in the titles): build/rtg/AmiMasterGear
 #                                        with the big 1080p menu (AMG_BIGMENU, src/AmgMenu.asm)
+#   sh build.sh snd                      the Sound menu test programs: build/snd/AGA and RTG (AHI a choice
+#                                        in both, AMG_SOUNDMENU; see snd below)
 #   sh build.sh rtgahi                   the RTG AHI program (2.3): rtg + AMG_AHI + AMG_AHICHIP (AHISTAGE=1: stage 1), build/rtgahi/AmiMasterGear
 #   VASMDEFS="-DSWITCH=1" sh build.sh    extra assembler switches (with rel too)
 #   VASM=path/to/vasmm68k_mot sh build.sh  another assembler (tested: vasm 2.0f)
@@ -209,13 +213,50 @@ if [ "$1" = rel23 ]; then
   exit $?
 fi
 # rel231 builds the three 2.3.1 programs into build/rel231: rel23 with the 2.3.1 texts (AMG_V231)
-# and, in RTG AHI only, AMG_AHINOPAULA (an AHI Paula-driver mode plays on Paula direct)
+# and, in RTG AHI only, AMG_AHINOPAULA (an AHI Paula-driver mode plays on Paula direct).
+# AGA and RTG are the 2.3.1 release byte for byte; RTG AHI (and rel23's) carries src/ahi, updated
+# since (3643938, 5634d81), so 2.3.1's and 2.3's RTG AHI build byte for byte from v2.3.1 / v2.3
 if [ "$1" = rel231 ]; then
   agadefs="$VASMDEFS"
   for s in $AGA21 V21 $REL22 $AGA23 V231; do agadefs="$agadefs -DAMG_$s=1"; done
   OUT=build/rel231/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel231/RTG RELVER=V231 sh "$0" rtgrel23 || exit 1
   OUT=build/rel231/RTGAHI RELVER=V231 VASMDEFS="$VASMDEFS -DAMG_AHI=1 -DAMG_AHICHIP=1 -DAMG_AHINOPAULA=1" sh "$0" rtgrel23
+  exit $?
+fi
+# snd: the Sound menu (AMG_SOUNDMENU, src/AmgSndMenu.asm): the 2.3.1 AGA and RTG programs with AHI
+# built in (AMG_AHI, AMG_AHICHIP, AMG_AHINOPAULA) and chosen in a Sound menu (Sound Output Paula /
+# AHI, AHI Mode); no RTG AHI program. Test builds: the build in the titles ("AmiMasterGear
+# <AMG_VER, 2.4> - Sound Menu AGA|RTG - test build <n>"), into build/snd/AGA and build/snd/RTG
+# (SNDOUT=dir: elsewhere, e.g. AUTOTEST builds with VASMDEFS). The AGA program serves the 030 too
+# (no 030 build): AHI is greyed there at run time (AttnFlags). sh build.sh rel231 is unchanged.
+# AMG_TMSFULL: Graphic II's whole redraw (a register change, a new TMS mode) draws every cell
+# (2.3.1 drew only the cells in written blocks). SNDFIX= (empty) builds snd without it.
+SND="AHI AHICHIP AHINOPAULA SOUNDMENU GAMESDIR SUBFIT ${SNDFIX-TMSFULL}"
+if [ "$1" = snd ]; then
+  d=${SNDOUT:-build/snd}
+  sv=${AMG_VER:-2.4}
+  sn=${BUILDNAME:-Sound Menu}
+  snddefs=""
+  for s in $SND; do snddefs="$snddefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $snddefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V231 BUILDINFO; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=$d/AGA VASMDEFS="$agadefs" AGA22=1 AMG_VER=$sv BUILDNAME="$sn AGA" sh "$0" rel || exit 1
+  OUT=$d/RTG VASMDEFS="$VASMDEFS $snddefs -DAMG_V231=1" AMG_VER=$sv BUILDNAME="$sn RTG" sh "$0" rtg
+  exit $?
+fi
+# rel24 builds the two 2.4 programs into build/rel24: snd's switches with AMG_TMSFULL always in
+# (SNDFIX is not read), no build info, the 2.4 texts (AMG_V24). AGA: the rel231 AGA list + the
+# Sound menu switches; RTG: rtgrel23 (rtg's list without BUILDINFO) + the same. The tested snd
+# builds 207 (AGA) / 208 (RTG) + AMG_TMSFULL differ from these in the version texts only.
+REL24="AHI AHICHIP AHINOPAULA SOUNDMENU GAMESDIR SUBFIT TMSFULL"
+if [ "$1" = rel24 ]; then
+  reldefs=""
+  for s in $REL24; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V24; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel24/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel24/RTG RELVER=V24 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts

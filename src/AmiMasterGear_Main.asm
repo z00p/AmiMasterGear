@@ -62,6 +62,11 @@ AMG_RTGBD=1		; 2.2: the RTG screen round the Master System picture as the backdr
 AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette log (AmgBorder2.asm)
 	ENDC
 	ENDC
+	IFD	AMG_SOUNDMENU
+AMGD_MENU=4		; the Display menu's number: after the Sound menu (AmgSndMenu.asm)
+	ELSE
+AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
+	ENDC
 
 ; -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
@@ -73,6 +78,10 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 
 	IFD	AMG_RTGMODE
 	JSR	AmgModeArgs		; RTGMODE= on the Shell line (AmgRtgMode.asm; A0/D0 kept)
+	ELSE
+	IFD	AMG_SOUNDMENU
+	JSR	AhiArgs			; the AGA program: AHIMODE= on the Shell line (AmgAhi.asm; all kept)
+	ENDC
 	ENDC
 	IFD	AUTOTEST
 	JSR	AutoArgs		; test builds: the ROM is the command line
@@ -81,6 +90,9 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V24
+	DC.B	"$VER: AmiMasterGear 2.4 (15.12.2026)",0,0
+	ELSE
 	IFD	AMG_V231
 	DC.B	"$VER: AmiMasterGear 2.3.1 (13.12.2026)",0,0
 	ELSE
@@ -103,6 +115,7 @@ AMG_AGABL=1		; 2.2: the AGA border's backdrop per line, from the raster palette 
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -5764,9 +5777,13 @@ Wait60fps:
 
 
 	MOVE.B	#2,fps60Dat(A3)
+	IFD	AMG_SOUNDMENU
+	JSR	AhiAgaWait		; the same wait; while AHI plays through StYield (AmgSndMenu.asm)
+	ELSE
 Wait60fpsBuc:
 	CMP.B	#2,fps60Dat(A3)
 	BEQ.S	Wait60fpsBuc
+	ENDC
 NoWait60fps:
 	MOVE.B	#1,fps60Dat(A3)
 ; ---------------------------------<=
@@ -5956,7 +5973,11 @@ Inter:
 	BTST	#5,$DFF01F
 	BEQ.S	VDPEmul
 	IFD	AMG_AGABL
+	IFD	AMG_SOUNDMENU
+	JSR	AhiVblBd		; AmgAgaBdVb, then SOFTINT while AHI plays (AmgSndMenu.asm)
+	ELSE
 	JSR	AmgAgaBdVb		; 2.2: the same, then the top border's COLOR00 (AmgBorder2.asm)
+	ENDC
 	ELSE
 	IFD	AMG_AHI
 	JSR	AhiVbl			; the same, and SOFTINT while AHI plays (AmgAhi.asm; same size)
@@ -9079,4 +9100,7 @@ TablaGfxSpr:	DS.W	256*8
 	IFD	AMG_RAMLABEL		; 2.3: Project > Save Graphics' third item saves the RAM as binary
 	SECTION	AmgRamLabel,DATA	; (SaveRAM, Menu.asm); v0.8 labelled it "VRAM as IFF". The last
 AmgRamLabel:	DC.B	"RAM as Binary",0	; hunk, so nothing else moves (GadToolsBox's NewMenu13)
+	ENDC
+	IFD	AMG_SOUNDMENU
+	INCLUDE	"AmgSndMenu.asm"	; the Sound menu: Sound Output Paula / AHI, AHI Mode (last hunks)
 	ENDC

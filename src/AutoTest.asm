@@ -434,6 +434,12 @@ AutoGrab:
 .nb:
 	ENDC
 	ENDC
+	IFD	AMG_SNDTEST
+	CMP.L	#1,(SP)			; after the menu's grab: the Sound menu test (AmgSndMenu.asm)
+	BNE.S	.ns
+	JSR	AmgSndTest
+.ns:
+	ENDC
 	IFD	AMG_LAYTEST
 	CMP.L	#1,(SP)			; at the menu's grab: a cartridge in, the menu again (AmgMenu.asm)
 	BNE.S	.nl

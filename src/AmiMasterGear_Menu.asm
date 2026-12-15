@@ -81,6 +81,10 @@ CLI:
 
 	IFD	AMG_RTGCFG
 	JSR	AmgCfgRead		; RTG game-screen options: PROGDIR:AmiMasterGear.config, ToolTypes (AmgRtgCfg.asm)
+	ELSE
+	IFD	AMG_SOUNDMENU
+	JSR	AhiWbTT			; the AGA program: the AHIMODE ToolType (AmgSndMenu.asm)
+	ENDC
 	ENDC
 	IFD	AMG_TITLES
 	JSR	AmgTitles
@@ -418,6 +422,9 @@ Programa:
 ; ------------------------------------------
 	MOVEM.L	MCeros,D0-D7/A0-A6
 	BSR	OpenMainMenuWindow
+	IFD	AMG_SOUNDMENU
+	JSR	AmgSndTitleNow		; the AGA program, AHI chosen: the AHI-on-AGA title (AmgSndMenu.asm)
+	ENDC
 ; ------------------------------------------
 	MOVEQ	#0,D0
 	MOVEQ	#0,D1
@@ -485,6 +492,9 @@ BucleMenu:
 .ahicyc:	TST.B	AhiCycMore		; test builds: AmgAhi.asm left for the menu: Continue
 	BEQ.S	.ahicyd
 	SF	AhiCycMore
+	IFD	AMG_SNDTEST
+	JSR	AmgSndCyc		; test: Sound Output flipped before Continue (AmgSndMenu.asm)
+	ENDC
 	BSR	Continue
 	BRA.S	.ahicyc
 .ahicyd:
@@ -1135,10 +1145,18 @@ NoEsNTSC:MOVE.W	D1,$DFF1DC
 	IFD	GG_Menu
 	IFD	AMG_RTG
 	JSR	AmgRtgOpen		; the RTG screen, OS alive (AmgRtg.asm)
+	ELSE
+	IFD	AMG_SOUNDMENU
+	JSR	AhiRunOpen		; the AGA program: AHI for this play when chosen (AmgAhi.asm)
+	ENDC
 	ENDC
 	JSR	MasterGearEmul
 	IFD	AMG_RTG
 	JSR	AmgRtgClose
+	ELSE
+	IFD	AMG_SOUNDMENU
+	JSR	AhiRunClose
+	ENDC
 	ENDC
 	ENDC
 ; -=-=-
@@ -1232,7 +1250,12 @@ NoSaveBatt2:
 	BSR	DisMouse
 
 	MOVE.L	InsReqBase,A0
+	IFD	AMG_GAMESDIR
+	JSR	AmgDrawerChk		; a saved drawer that is gone -> the games folder (AmgSndMenu.asm)
+	LEA	AmgInsTags,A1
+	ELSE
 	LEA	InsLoadTags,A1
+	ENDC
 	MOVE.L	_AslBase,A6
 	JSR	-$3C(A6)	; RequestFile.
 
@@ -2572,7 +2595,7 @@ SetScrExit:
 	IFD	AMG_TICKFIX		; its own submenu, Screen mode on exit (Juan's 15 was Country Code)
 	IFD	AMG_DISPMENU
 	MOVE.L	#(0*$40)+5,D0		; Display > Screen mode on exit
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	ELSE
 	MOVE.L	#(0*$40)+16,D0		; Options > Screen mode on exit
 	MOVEQ	#2,D1
@@ -2732,7 +2755,7 @@ ActPreBuc2:
 	SNE	$17(A5)				; Swap JoyPorts
 
 	IFD	AMG_DISPMENU
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	MOVEQ	#2,D0		; Display: Black Border
 	ELSE
 	MOVEQ	#2,D1		; Nº menu.
@@ -2782,7 +2805,7 @@ ActPreBuc2:
 	SNE	$0D(A5)				; Ask for Save Battery
 
 	IFD	AMG_DISPMENU
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	MOVEQ	#3,D0		; Display: Show fps
 	ELSE
 	MOVEQ	#2,D1		; Nº menu.
@@ -2792,7 +2815,7 @@ ActPreBuc2:
 	SNE	$12(A5)				; Show fps
 
 	IFD	AMG_DISPMENU
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	MOVE.L	#(0*$40)+4,D0	; Display: Video Emulation
 	ELSE
 	MOVEQ	#2,D1		; Nº menu.
@@ -2802,7 +2825,7 @@ ActPreBuc2:
 	SNE	$1C(A5)				; Sprites Priorities
 
 	IFD	AMG_DISPMENU
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	MOVE.L	#(1*$40)+4,D0	; Display: Video Emulation
 	ELSE
 	MOVEQ	#2,D1		; Nº menu.
@@ -2812,7 +2835,7 @@ ActPreBuc2:
 	SNE	$1D(A5)				; Background Priorities
 
 	IFD	AMG_DISPMENU
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	MOVE.L	#(2*$40)+4,D0	; Display: Video Emulation
 	ELSE
 	MOVEQ	#2,D1		; Nº menu.
@@ -2822,7 +2845,7 @@ ActPreBuc2:
 	SNE	$1E(A5)				; Realtime Scroll changes
 
 	IFD	AMG_DISPMENU
-	MOVEQ	#3,D1
+	MOVEQ	#AMGD_MENU,D1
 	MOVE.L	#(3*$40)+4,D0	; Display: Video Emulation
 	ELSE
 	MOVEQ	#2,D1		; Nº menu.
@@ -3004,6 +3027,9 @@ PonPrefs:
 	IFD	AMG_FRAME
 	JSR	AmgFramePon		; 2.2: the V.Lines gadget from prefs $128 (AmgFrame.asm)
 	ENDC
+	IFD	AMG_SOUNDMENU
+	JSR	AmgSndInit		; the Sound menu's settings, the CPU, the AHI Mode line (AmgSndMenu.asm)
+	ENDC
 
 	RTS
 
@@ -3169,7 +3195,16 @@ DirPrefs:
 	DC.W	$00		; $128 - VLines
 
 	IFD	AMG_OLDPREFS
+	IFD	AMG_SOUNDMENU
+	DS.B	$130-$12A		; free
+	DC.B	"Snd1"		; $130 - the Sound menu's marker (AmgSndMenu.asm)
+	DC.B	0		; $134 - Sound Output: 0 Paula (the default), 1 AHI
+	DS.B	3
+	DC.L	0		; $138 - the AHI mode ID, 0 = AHI Prefs' default
+	DS.B	$1F8-$13C		; free
+	ELSE
 	DS.B	$1F8-$12A		; free
+	ENDC
 	DC.B	"AmiMGv12"	; $1F8 - saved by 1.2 or later (0.8 and 1.1 leave these bytes alone)
 	DS.B	2
 	ELSE
@@ -4316,6 +4351,9 @@ PunterosMenu:
 	DC.L	MenuProject
 	DC.L	MenuCartridges
 	DC.L	MenuOptions
+	IFD	AMG_SOUNDMENU
+	DC.L	MenuSound		; Sound > Sound Output, AHI Mode (AmgSndMenu.asm)
+	ENDC
 	IFD	AMG_RTGMODE
 	DC.L	MenuDisplay		; Display > RTG mode (AmgRtgMode.asm)
 	ENDC
