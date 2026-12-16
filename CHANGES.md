@@ -1,9 +1,41 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.4 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 2.5 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 2.5 (16 December 2026)
+
+`sh build.sh rel25` builds the two 2.5 programs (`build/rel25/AGA` and `RTG`): 2.4's switches,
+the whole-width menu switches `AMG_WIDEMENU` and `AMG_WIDELABEL`, and the 2.5 texts (`AMG_V25`).
+`sh build.sh rel24` still builds 2.4's programs byte for byte. `sh build.sh snd` builds the
+test programs with the whole-width menu (`WIDE=` leaves it out, `WLABEL=` the labels at the
+left).
+
+### Big RTG menu
+- On a widescreen mode (1920x1080 or 1280x720) the big menu fills the whole width of the screen,
+  with no dark sides (`AMG_WIDEMENU`). The boxes get wider; the height, the logo, the pad
+  pictures and the Pixel font stay as they were in the 4:3 area, so nothing is stretched, and
+  each text and picture sits in the middle of its wider box.
+- In a group the labels start at the left: System: and V.Lines line up under ROM:, as Screen
+  Options' labels already did. The values stay centred in their boxes (`AMG_WIDELABEL`).
+- `Menu = 4:3` in AmiMasterGear.config gives the old layout: the 4:3 area in the middle with
+  dark sides. `Menu = Classic` still gives the small menu.
+- The AGA program is unchanged apart from its version texts.
+- The menu kit (`src/rtgmenu.s`) has the full-width layout as a new option (RmnSetup D6 = 3).
+
+### Checked
+- On an A1200 with a PiStorm (Emu68), HDMI 1080p, test build 252 (RTG): the whole-width menu
+  with the labels at the left; Sound > AHI Mode with the longest mode name ("Emu68 HDMI:HiFi 24
+  bit stereo 48 kHz (low latency)") in full; Alex Kidd through AHI and back to the menu, the
+  title bar showing "Sound: AHI: Emu68 HDMI:16 bit stereo 48 kHz (low latency)".
+- In WinUAE at 1920x1080 and 1280x720: the menu, Insert's requester dragged about and
+  cancelled, Pick AHI Mode... dragged and cancelled, the Sound pull-downs, `Menu = 4:3`, and two
+  cartridges started from the menu.
+- The release programs are test builds 251 (AGA) and 252 (RTG) with the 2.5 titles, About and
+  version string, checked hunk by hunk. The AGA program differs from 2.4's in those texts only.
+- Not tried on hardware: the 1280x720 menu and `Menu = 4:3` (WinUAE only).
 
 ## 2.4 (15 December 2026)
 

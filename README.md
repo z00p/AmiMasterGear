@@ -1,11 +1,11 @@
 # AmiMasterGear
 
-**AmiMasterGear 2.4, community version** (15 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiMasterGear/releases) page.
+**AmiMasterGear 2.5, community version** (16 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiMasterGear/releases) page.
 
 AmiMasterGear is a Sega Master System and Game Gear emulator for AGA Amigas and Picasso96
 graphics boards, in 68020 assembly, by Juan Antonio Gómez Gálvez and z00p. It plays `.sms` and
-`.gg` cartridge images with sound, battery saves, save states (frozen games in older versions) and CD32 pads. While
-a game runs it takes over the machine.
+`.gg` cartridge images with sound, battery saves, save states (frozen games in older versions)
+and CD32 pads. While a game runs it takes over the machine.
 
 No games are included. Bring cartridge images you may legally have.
 
@@ -32,7 +32,9 @@ Gear's stereo, fixes the RTG programs' short stall about every 1.4 seconds on a 
 Graphics' RAM item for what it saves; 2.3.1 fixes a hang in RTG AHI with AHI's own Paula modes. Version 2.4
 adds a Sound menu to both programs, where AHI is a choice beside Paula (Paula is the default), so RTG AHI is
 no longer needed; it also opens Insert's requester in the program's drawer when the drawer it remembers has
-gone, and fixes the TMS9918 Graphic II picture on AGA. What changed is in [CHANGES.md](CHANGES.md).
+gone, and fixes the TMS9918 Graphic II picture on AGA. Version 2.5 widens the RTG program's big menu to
+fill a widescreen mode, with the labels in each group at the left (`Menu = 4:3` in the config keeps the old
+layout). What changed is in [CHANGES.md](CHANGES.md).
 
 ## Running it
 
@@ -47,15 +49,16 @@ AGA needs an AGA Amiga with a 68020 or better and AmigaOS 3.0 or later. RTG need
 PiStorm-class accelerator with Picasso96 and a 16-bit screen mode; on a PiStorm the HDMI rate
 (50 or 60 Hz) is set at boot in Emu68's config.txt. Sound through AHI (Sound menu, both programs)
 wants a 68040 or better and AHI 4.x or later with a driver (Emu68's HDMI audio driver on a PiStorm);
-Paula is the default. Tested on an A1200 with a PiStorm and in WinUAE. Not supported: the FM sound unit and the PAL Master System II's 240-line
-picture.
+Paula is the default. Tested on an A1200 with a PiStorm and in WinUAE. Not supported: the FM sound
+unit and the PAL Master System II's 240-line picture.
 
 ## Building
 
 - Assembler: [vasm](http://sun.hasenbraten.de/vasm/), the 68k Motorola-syntax version
   (`vasmm68k_mot`, tested with 2.0f). Put it at `tools/vasmm68k_mot.exe`, have it on the
   PATH, or set `VASM`.
-- `sh build.sh rel24` builds the two 2.4 programs, `build/rel24/AGA` and `build/rel24/RTG`.
+- `sh build.sh rel25` builds the two 2.5 programs, `build/rel25/AGA` and `build/rel25/RTG`;
+  `sh build.sh rel24` the 2.4 programs byte for byte (`build/rel24/`).
   `sh build.sh rel231` and `rel23` build the 2.3.1 and 2.3 AGA and RTG programs byte for byte
   (`build/rel231/`, `build/rel23/`); their RTG AHI program (`RTGAHI`) now carries the newer AHI
   module, so 2.3's and 2.3.1's RTG AHI build byte for byte from tags v2.3 and v2.3.1.
@@ -66,8 +69,7 @@ picture.
   test programs the same way.
 - `sh build.sh rel` builds the 1.3 program, `build/rel/AmiMasterGear`;
   `sh build.sh rel12` and `sh build.sh rel11` the 1.2 and 1.1 release programs byte for byte
-  (`build/rel12/`, `build/rel11/`). The
-  switches each sets are listed in `build.sh`.
+  (`build/rel12/`, `build/rel11/`). The switches each one sets are listed in `build.sh`.
 - `sh build.sh` with no switches builds Juan's v0.8 unchanged.
 - The vasm line, for reference, run inside `src/`:
   `vasmm68k_mot -devpac -nocase -m68020 -Fhunkexe -nosym -maxerrors=0 -DAMG_...=1 -o AmiMasterGear AmiMasterGear_Main.asm`
@@ -97,17 +99,17 @@ picture.
 | `src/AmgSndMenu.asm` | 2.4: the Sound menu, Pick AHI Mode..., the AGA warning, Insert's drawer check |
 | `src/ahi/` | the AHI sound module (ahi-framework, MIT: `src/ahi/LICENSE`) |
 | `src/AmgRtgMode.asm`, `src/rtgmode.s` | the RTG screen mode choice and its kit (MIT) |
-| `src/AmgMenu.asm`, `src/rtgmenu.s` | the big RTG menu and its kit (MIT) |
+| `src/AmgMenu.asm`, `src/rtgmenu.s` | the big RTG menu and its kit (MIT); 2.5: the whole-width layout |
 | `src/AutoTest.asm` | test builds only (`-DAUTOTEST=1`), never in a release |
 | `docs/package/` | the ReadMe and sample config that go in the archive |
 | `release/icons/` | the program's icon |
 | `tools/` | the pad test cartridge, the big menu's logo and the release staging |
 
-The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.3, 2.0, 2.1, 2.2, 2.3, 2.3.1 and 2.4.
+The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.3, 2.0, 2.1, 2.2, 2.3, 2.3.1, 2.4 and 2.5.
 
 ## Credit
 
-- **AmiMasterGear:** Juan Antonio Gómez Gálvez (GUS Entertainment) and z00p (versions 1.1 to 2.4).
+- **AmiMasterGear:** Juan Antonio Gómez Gálvez (GUS Entertainment) and z00p (versions 1.1 to 2.5).
 - **Icons and graphics** in Juan's original: Multivac.
 - **CD32 pad read:** Afrotechmods / FAmiga.
 - **RTG menu kit, Pixel font, RTG mode kit and AHI sound module:** z00p (MIT).
@@ -116,7 +118,7 @@ The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.
 
 ## Licence
 
-AmiMasterGear is freeware by Juan Antonio Gómez Gálvez. Versions 1.1 to 2.4, by z00p, are a community
+AmiMasterGear is freeware by Juan Antonio Gómez Gálvez. Versions 1.1 to 2.5, by z00p, are a community
 update made and published with his permission. The CD32 pad read, the RTG menu and mode kits and the AHI sound module are
 under the MIT licence.
 See [NOTICE.md](NOTICE.md).

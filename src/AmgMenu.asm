@@ -51,6 +51,9 @@
 ; Settings in PROGDIR:AmiMasterGear.config (plain text, lines "Key = Value", any case; unknown lines
 ; are kept when this file rewrites it):
 ;   Menu = Classic	the menu as before (AMG_RTGMENU's 640x270 / 640x256, else the AGA menu)
+;   Menu = 4:3		AMG_WIDEMENU (15 Dec 2026): the 4:3 area as before; without it the big menu
+;			spans the whole width (RmnSetup D6 = 3: X = width / 640; Y, the picture
+;			blocks and the font as the 4:3 area's; Centrar's texts centred again, bm_recen)
 ;   Scanlines = On | Off	the Scanlines selector, and
 ;   ScanlineStyle = 25 | 50 | 75 | blendlight | blend | blendstrong	the Scanline style list
 ;			(Hard 25/50/75%, Blended light / Blended / strong, Arnold's order and
@@ -72,6 +75,15 @@
 ; depth, X and Y scales, font height): 0 entered, 1 config read, 2 libraries, 3 mode, 4 scales,
 ; 5 test screen, 6 bevels, 7 font, 8 tables scaled, $10 first picture drawn, $20 Quit.
 
+	IFD	AMG_WIDEMENU
+RMN_WIDE	=1			; rtgmenu.s: RmnSetup's full width (D6 = 3), RmnFontW
+	ENDC
+	IFD	AMG_WIDELABEL
+	IFND	AMG_WIDEMENU
+	FAIL	"AMG_WIDELABEL needs AMG_WIDEMENU"
+	ENDC
+RMN_WIDEFLAG	=1			; rtgmenu.s: RmnWide
+	ENDC
 BMSTEP	MACRO
 	IFD	AMG_BIGDBG
 	move.l	#\1,bm_dbg
@@ -183,6 +195,12 @@ bm_init:
 	move.w	#640,d4
 	move.w	#BM_LH,d5
 	moveq	#2,d6			; the 4:3 area
+	IFD	AMG_WIDEMENU
+	tst.b	bm_43			; "Menu = 4:3": the 4:3 area, else the full width
+	bne.s	.r43
+	moveq	#3,d6
+.r43:
+	ENDC
 	jsr	RmnSetup
 	tst.l	d0
 	beq	.nosize
@@ -248,6 +266,14 @@ bm_init:
 	ENDC
 	lea	bm_itexts(pc),a0	; the texts
 	jsr	RmnITexts
+	IFD	AMG_WIDEMENU
+	lea	DirInfoText,a0		; Centrar's texts centred again for the font (full width)
+	bsr	bm_recen
+	IFD	AMG_TITLES
+	lea	AmgBoxList,a0
+	bsr	bm_recen
+	ENDC
+	ENDC
 	lea	InsTags,a0		; the ASL requesters (Juan's tags)
 	bsr	bm_asl
 	lea	FroTags,a0
@@ -752,6 +778,80 @@ bm_mbevs:
 	move.w	d4,d0
 	movem.l	(sp)+,d1-d4/a0-a1
 	rts
+
+	IFD	AMG_WIDELABEL
+; ---- AMG_WIDELABEL (15 Dec 2026, the owner: "left align the labels but keep the selection text
+; centered"): at the full width (RmnWide) the labels GadTools puts left of System and V.Lines start
+; at ROM:'s x, the left column's (Screen Options' labels are one left-aligned column already, Speed
+; sits after V.Lines in its row). Only the labels' IntuiTexts move (LeftEdge, relative to the gadget)
+; and only to the left; the gadgets and their centred values stay. GadToolsBox/AmiMasterGear.s calls
+; it after making the main window's gadgets. The 4:3 area: as before. Keeps every register.
+bm_wlabel:
+	movem.l	d0-d1/a0-a2,-(sp)
+	tst.b	RmnWide
+	beq.s	.x
+	move.l	MainMenuGadgets+GD_Insert*4,d0	; d1 = ROM:'s x in the window: the Insert gadget's
+	beq.s	.x
+	move.l	d0,a0
+	move.w	4(a0),d1		; x less its NewGadget's (the border) + ROM:'s
+	sub.w	MainMenuNGads+GD_Insert*30,d1
+	add.w	MainMenuText8+4,d1
+	lea	bm_wlgads(pc),a2
+.g:	move.w	(a2)+,d0
+	bmi.s	.x
+	lsl.w	#2,d0
+	lea	MainMenuGadgets,a0
+	move.l	(a0,d0.w),d0
+	beq.s	.g
+	move.l	d0,a0
+	move.l	26(a0),d0		; gg_GadgetText
+	beq.s	.g
+	move.l	d0,a1
+	move.w	4(a1),d0		; it_LeftEdge: left of the gadget only
+	bpl.s	.g
+	add.w	4(a0),d0		; d0 = where it starts now
+	cmp.w	d0,d1			; only to the left
+	bge.s	.g
+	move.w	d1,d0
+	sub.w	4(a0),d0
+	move.w	d0,4(a1)
+	bra.s	.g
+.x:	movem.l	(sp)+,d0-d1/a0-a2
+	rts
+bm_wlgads:
+	dc.w	GD_EmuType,GD_Vlines,-1
+	ENDC
+
+	IFD	AMG_WIDEMENU
+; ---- a Centrar table (A0: IntuiText, width longs, ended by a 0 IntuiText) whose texts Juan's Centrar
+; centred in his 8-pixel characters before RmnITexts scaled them: at the full width the Pixel font's
+; characters (RmnFontW) are narrower than 8 scaled, so each text moves right by half the difference
+; (in the 4:3 area they are the same: nothing moves). Keeps every register.
+bm_recen:
+	movem.l	d0-d2/a0-a2,-(sp)
+	move.w	RmnFontW,d2
+	beq.s	.x
+.e:	move.l	(a0),d0
+	beq.s	.x
+	move.l	d0,a1
+	move.l	12(a1),a2		; it_IText
+	moveq	#0,d1
+.n:	tst.b	(a2)+
+	beq.s	.l
+	addq.w	#1,d1
+	bra.s	.n
+.l:	move.w	d1,d0
+	lsl.w	#3,d0
+	jsr	RmnScX			; d0 = the text's scaled width
+	mulu.w	d2,d1			; d1 = its width in the font
+	sub.w	d1,d0
+	asr.w	#1,d0
+	add.w	d0,4(a1)		; it_LeftEdge
+	addq.l	#8,a0
+	bra.s	.e
+.x:	movem.l	(sp)+,d0-d2/a0-a2
+	rts
+	ENDC
 
 ; ---- an ASL tag list of Juan's (A0): the left, top, width and height it gives, scaled as a
 ; window's (into the 4:3 area, the top under the big title bar)
@@ -1883,11 +1983,15 @@ bm_exit:
 	sf	bm_on
 .x:	rts
 
-; ---- PROGDIR:AmiMasterGear.config -> bm_classic ("Menu = Classic"), bm_scan ("Scanlines = On").
+; ---- PROGDIR:AmiMasterGear.config -> bm_classic ("Menu = Classic"), bm_43 ("Menu = 4:3",
+; AMG_WIDEMENU), bm_scan ("Scanlines = On").
 ; No file, no line: the big menu, Scanlines Off.
 bm_config:
 	movem.l	d0-d4/a0-a2/a6,-(sp)
 	sf	bm_classic
+	IFD	AMG_WIDEMENU
+	sf	bm_43
+	ENDC
 	sf	bm_scan
 	bsr	bm_cfgread		; d3 = bytes in bm_buf
 	ble	.x
@@ -1907,6 +2011,13 @@ bm_config:
 	beq.s	.k2
 	move.b	(a0),d0			; "Classic"
 	or.b	#$20,d0
+	IFD	AMG_WIDEMENU
+	cmp.b	#"4",d0			; "4:3"
+	bne.s	.n43
+	st	bm_43
+	bra.s	.next
+.n43:
+	ENDC
 	cmp.b	#"c",d0
 	bne.s	.next
 	st	bm_classic
@@ -2891,6 +3002,9 @@ bm_tbtit:	ds.b	BM_TBWINS*BM_TBTITMAX	; the titles with their spaces
 	SECTION	AmgBigData,DATA
 bm_on:		dc.b	0		; the menu is big
 bm_classic:	dc.b	0		; "Menu = Classic"
+	IFD	AMG_WIDEMENU
+bm_43:		dc.b	0		; "Menu = 4:3": the centred 4:3 area (default: the full width)
+	ENDC
 bm_scan:	dc.b	0		; "Scanlines = On"
 bm_style:	dc.b	1		; the Scanline style: 0-2 Hard 25/50/75%, 3-5 Blended light/-/strong
 bm_lay:		dc.b	0		; the taller main window and the Scanlines selector are on

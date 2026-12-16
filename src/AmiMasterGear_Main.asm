@@ -90,6 +90,9 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V25
+	DC.B	"$VER: AmiMasterGear 2.5 (16.12.2026)",0,0
+	ELSE
 	IFD	AMG_V24
 	DC.B	"$VER: AmiMasterGear 2.4 (15.12.2026)",0,0
 	ELSE
@@ -115,6 +118,7 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC

@@ -10,6 +10,8 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel25                    the 2.5 programs: build/rel25/AGA and RTG (rel24's + the whole-width
+#                                        big menu AMG_WIDEMENU, AMG_WIDELABEL; 2.5 texts: AMG_V25)
 #   sh build.sh rel24                    the 2.4 programs: build/rel24/AGA and RTG (snd's, AMG_TMSFULL in,
 #                                        no build info, 2.4 texts: AMG_V24); no RTG AHI program
 #   sh build.sh rel231                   the 2.3.1 programs: as rel23, 2.3.1 texts, AMG_AHINOPAULA in RTG AHI
@@ -232,10 +234,16 @@ fi
 # (no 030 build): AHI is greyed there at run time (AttnFlags). sh build.sh rel231 is unchanged.
 # AMG_TMSFULL: Graphic II's whole redraw (a register change, a new TMS mode) draws every cell
 # (2.3.1 drew only the cells in written blocks). SNDFIX= (empty) builds snd without it.
-SND="AHI AHICHIP AHINOPAULA SOUNDMENU GAMESDIR SUBFIT ${SNDFIX-TMSFULL}"
+# AMG_WIDEMENU (15 Dec, the owner: "widen the screen in the menu and use the full real estate"): the big
+# RTG menu across the whole width of a widescreen mode (no side borders; Y, the pictures and the
+# font as the 4:3 area's); "Menu = 4:3" in AmiMasterGear.config gives the 4:3 area. WIDE= leaves
+# it out. (Only the big menu uses it: the AGA program is the same either way.)
+# AMG_WIDELABEL (15 Dec, the owner: "left align the labels but keep the selection text centered"): at
+# the full width System: and V.Lines start at ROM:'s x. WLABEL= leaves it out; WIDE= both.
+SND="AHI AHICHIP AHINOPAULA SOUNDMENU GAMESDIR SUBFIT ${SNDFIX-TMSFULL} ${WIDE-WIDEMENU ${WLABEL-WIDELABEL}}"
 if [ "$1" = snd ]; then
   d=${SNDOUT:-build/snd}
-  sv=${AMG_VER:-2.4}
+  sv=${AMG_VER:-2.5}
   sn=${BUILDNAME:-Sound Menu}
   snddefs=""
   for s in $SND; do snddefs="$snddefs -DAMG_$s=1"; done
@@ -257,6 +265,20 @@ if [ "$1" = rel24 ]; then
   for s in $AGA21 V21 $REL22 $AGA23 V24; do agadefs="$agadefs -DAMG_$s=1"; done
   OUT=build/rel24/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel24/RTG RELVER=V24 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# rel25 builds the two 2.5 programs into build/rel25: rel24's switches + the whole-width big RTG
+# menu (AMG_WIDEMENU, AMG_WIDELABEL; WIDE and WLABEL are not read), no build info, the 2.5 texts
+# (AMG_V25). The tested snd builds 251 (AGA) / 252 (RTG) differ from these in the version texts
+# only, checked hunk by hunk. The AGA program has no big menu: the two switches change nothing in it.
+REL25="$REL24 WIDEMENU WIDELABEL"
+if [ "$1" = rel25 ]; then
+  reldefs=""
+  for s in $REL25; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V25; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel25/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel25/RTG RELVER=V25 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts

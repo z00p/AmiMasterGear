@@ -3364,6 +3364,11 @@ MainMenuDN:
 	ENDC
     bmi     MainMenuGL
     movem.w (sp)+,d2-d3
+	IFD	AMG_BIGMENU
+	IFD	AMG_WIDELABEL		; the full width's labels at the left (AmgMenu.asm)
+	jsr	bm_wlabel
+	ENDC
+	ENDC
     move.l  MainMenuGList,MainMenuWG+4
     move.l  _GadToolsBase,a6
 	IFD	AMG_SOUNDMENU

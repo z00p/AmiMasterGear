@@ -358,6 +358,12 @@ AmgScrTitle:	AMGBUILD
 AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
 	ELSE
+	IFD	AMG_V25			; the 2.5 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 2.5",0
+AmgSTitle:	DC.B	"AmiMasterGear 2.5.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 2.5",0
+AmgScrTitle:	DC.B	"AmiMasterGear 2.5 Screen.",0
+	ELSE
 	IFD	AMG_V24			; the 2.4 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 2.4",0
 AmgSTitle:	DC.B	"AmiMasterGear 2.4.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
@@ -419,10 +425,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V25
+AmgAb0:		DC.B	"AmiMasterGear 2.5",0
 	ELSE
 	IFD	AMG_V24
 AmgAb0:		DC.B	"AmiMasterGear 2.4",0
@@ -449,6 +459,7 @@ AmgAb0:		DC.B	"AmiMasterGear 1.3",0
 AmgAb0:		DC.B	"AmiMasterGear 1.2",0
 	ELSE
 AmgAb0:		DC.B	"AmiMasterGear 1.1",0
+	ENDC
 	ENDC
 	ENDC
 	ENDC

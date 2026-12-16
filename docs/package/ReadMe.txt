@@ -9,16 +9,18 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 15 December 2026. New in 2.4: a Sound menu in both
-programs, where AHI is a choice beside Paula (Paula is the default),
-so the separate RTG AHI program has gone; Insert opens the program's
-drawer when the drawer it remembers has gone; and a fix for the
-TMS9918 Graphic II picture on AGA. 2.3.1 fixed a hang in RTG AHI with
-AHI's own Paula modes. 2.3 brought sound through AHI (over a PiStorm's
-HDMI, for one), with the sound chip modelled in full and the Game
-Gear's stereo, and fixed a short stall about every 1.4 seconds in the
-RTG programs on a PiStorm. 2.2 brought the console's own frame timing,
-the console and region taken from the cartridge, the Master System's
+Version @VERSION@, 16 December 2026. New in 2.5: on a widescreen mode
+the RTG program's big menu fills the whole width of the screen, with
+the labels in each group starting at the left ("Menu = 4:3" in the
+config brings back the old layout). 2.4 brought a Sound menu in both
+programs, with AHI as a choice beside Paula (the default), which
+replaced the separate RTG AHI program, and a fix for the TMS9918
+Graphic II picture on AGA. 2.3.1 fixed a hang in RTG AHI with AHI's
+own Paula modes. 2.3 brought sound through AHI (over a PiStorm's HDMI,
+for one), with the sound chip modelled in full and the Game Gear's
+stereo, and fixed a short stall about every 1.4 seconds in the RTG
+programs on a PiStorm. 2.2 brought the console's own frame timing, the
+console and region taken from the cartridge, the Master System's
 border in the game's backdrop colour, save states (called frozen games
 before), and fixes for Back to the Future Part III, Wolfchild, Gunstar
 Heroes on AGA, Sushi Nights and the noise after a menu visit. 2.1
@@ -45,7 +47,8 @@ with the sample (Scanlines Off); keep a copy of yours first. A 2.x
 config works as it is (no RtgMode line: Automatic), and so does a
 prefs file from 2.1 to 2.3.1 (see "Save states" and the Black Border
 note in "The menu"). With an older prefs file the sound starts on
-Paula.
+Paula. From 2.5 the big menu fills a widescreen mode's whole width;
+add "Menu = 4:3" to your config if you prefer the old layout.
 Upgrading from 2.3 or 2.3.1: RTG AHI is no longer in the package.
 Unpacking over it leaves the old RTG AHI in the drawer; delete it (and
 its icon) or keep it. To play through AHI in RTG, choose Sound > Sound
@@ -295,8 +298,8 @@ its noise type (Out Run's engine and skids).
 
 Also from 2.2: Project > Save Graphics' requester opens in a Battery
 drawer next to the program if you make one, else in the program's own
-drawer.
-Battery saves (.sav) are not affected: they stay next to the cartridge.
+drawer. Battery saves (.sav) are not affected: they stay next to the
+cartridge.
 
 From 2.3: Project > Save Graphics' third item is called RAM as Binary,
 which is what it saves: the cartridge RAM and the console RAM, 32 KB,
@@ -322,13 +325,21 @@ from the Amiga's timer, at the console's own rate (59.92 Hz NTSC,
 The menu: 1920x1080 when the graphics board has that mode, else
 1280x720: Juan's menu drawn large, in a pixel font, with the logo and
 the pad pictures redrawn. Without either mode it opens at 640x270 or
-640x256 ("Menu = Classic" in the config asks for that one). The big
-menu's Screen Options has Screen, GFX Refresh, Scanlines (Off / On) and
-Style. SPR Refresh is not shown there: its setting is kept in the prefs
-and the classic menu shows it. Cartridge's fourth row, System, is the
-Game Gear / Master System choice. Changing Scanlines or Style writes
-AmiMasterGear.config at once; Save Prefs works as before for everything
-else.
+640x256 ("Menu = Classic" in the config asks for that one).
+
+From 2.5 the big menu fills the whole width of the screen. The boxes
+get wider, but the text, the logo and the pad pictures keep their size
+and shape and sit in the middle of their boxes. Labels start at the
+left of their group: System: and V.Lines line up under ROM:, as Screen
+Options' labels do. The values stay centred. "Menu = 4:3" in the
+config gives the old layout: a 4:3 area in the middle with dark sides.
+
+The big menu's Screen Options has Screen, GFX Refresh, Scanlines (Off
+or On) and Style. SPR Refresh is not shown there: its setting is kept
+in the prefs and the classic menu shows it. Cartridge's fourth row,
+System, is the Game Gear / Master System choice. Changing Scanlines or
+Style writes AmiMasterGear.config at once; Save Prefs works as before
+for everything else.
 
 The Display menu (big and classic menu): RTG mode, then Black Border
 (Amiga-B), Show fps., Video Emulation and Screen mode on exit.
@@ -353,8 +364,7 @@ differences).
 
 Settings: in AmiMasterGear.config in the program's drawer (plain text,
 "Key = Value" a line, any case; a missing line means the default), or
-as ToolTypes in the RTG icon, which win over the file for that
-icon.
+as ToolTypes in the RTG icon, which win over the file for that icon.
 
   Config line        ToolType        Values (default first)
   Screen             RTGSCREEN=      Sharp, Bigger
@@ -363,7 +373,8 @@ icon.
   ScanlineStyle      SCANLINESTYLE=  50, 25, 75, blendlight, blend,
                                      blendstrong
   Buffering          BUFFERING=      Double, Single
-  Menu               -               Classic (no line: the big menu)
+  Menu               -               Classic, 4:3 (no line: the big
+                                     menu across the whole width)
   -                  AHIMODE=        Off, Auto, <mode ID> (both
                                      programs; see "The Sound menu")
 
@@ -549,6 +560,14 @@ long mode name shown in full in the AHI Mode submenu. The Graphic II
 fix was tested in WinUAE. Not tried on hardware: AHI heard on the AGA
 screen, and Insert when the drawer it remembers has gone.
 
+2.5, same machine at 1080p, with test build 252 (RTG), which the
+release was made from: the whole-width menu with the labels at the
+left, the longest AHI mode name ("Emu68 HDMI:HiFi 24 bit stereo 48 kHz
+(low latency)") in full in the AHI Mode submenu, and Alex Kidd through
+AHI and back to the menu, the title bar saying "Sound: AHI: Emu68
+HDMI:16 bit stereo 48 kHz (low latency)". In WinUAE only: the menu at
+1280x720 and "Menu = 4:3".
+
 
 Known differences
 -----------------
@@ -586,8 +605,8 @@ Licence
 AmiMasterGear is freeware by Juan Antonio Gomez Galvez. Version
 @VERSION@, by z00p, is a community update, made and published with his
 permission. The CD32 pad read, the menu kit, the RTG mode kit and the
-AHI sound module are under the MIT licence (NOTICE.txt).
-It comes with no warranty.
+AHI sound module are under the MIT licence (NOTICE.txt). It comes with
+no warranty.
 
 Sega Master System and Game Gear are trademarks of Sega. This project
 is not affiliated with or endorsed by Sega. Games are not included;
