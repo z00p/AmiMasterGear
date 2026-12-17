@@ -82,8 +82,15 @@ AmgIxMapR19D\1\2:
 
 ; At power on, A3 = Regs. Puts the Codemasters handlers in or takes them out.
 AmgCmInstall:
+	IFD	AMG_COLECO
+	JMP	AmgColCmInst		; 3.0: the ColecoVision has no mapper, else the two below
+	NOP				; (AmgColeco.asm; 6 + 4 bytes)
+	NOP
+AmgCmInstB	EQU	*
+	ELSE
 	MOVEM.L	D0-D1/A0-A2,-(SP)
 	MOVE.L	DirCart,A0
+	ENDC
 	ADD.L	#$80+$4080+$3FE6,A0	; $7FE6 in bank 1
 	MOVEQ	#0,D0
 	MOVE.B	1(A0),D0
@@ -328,8 +335,12 @@ AmgTitles:
 	MOVE.B	MainMenuText2,MainMenuText5	; same pen as the first name (Juan's red was for "(freeware)")
 	LEA	AmgBoxList(PC),A0
 	JSR	Centrar
+	IFD	AMG_COLECO
+	JMP	AmgColTitles		; 3.0: AmgColStart, then the two below (the same 6 bytes)
+	ELSE
 	MOVEM.L	(SP)+,D0-D2/A0-A2
 	RTS
+	ENDC
 
 	CNOP	0,4
 AmgTxList:
@@ -357,6 +368,12 @@ AmgScrTitle:	AMGBUILD
 	DC.B	" Screen.",0
 AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
+	ELSE
+	IFD	AMG_V30			; the 3.0 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 3.0",0
+AmgSTitle:	DC.B	"AmiMasterGear 3.0.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 3.0",0
+AmgScrTitle:	DC.B	"AmiMasterGear 3.0 Screen.",0
 	ELSE
 	IFD	AMG_V25			; the 2.5 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 2.5",0
@@ -426,10 +443,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V30
+AmgAb0:		DC.B	"AmiMasterGear 3.0",0
 	ELSE
 	IFD	AMG_V25
 AmgAb0:		DC.B	"AmiMasterGear 2.5",0
@@ -459,6 +480,7 @@ AmgAb0:		DC.B	"AmiMasterGear 1.3",0
 AmgAb0:		DC.B	"AmiMasterGear 1.2",0
 	ELSE
 AmgAb0:		DC.B	"AmiMasterGear 1.1",0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -836,7 +858,12 @@ AmgPortLabP1:	DC.B	"Port 1",0
 ; stay as v0.8 has them. At power on, A3 = Regs.
 AmgPortMirror:
 	MOVEM.L	D0/A0-A1,-(SP)
+	IFD	AMG_COLECO
+	JMP	AmgColPortMir		; 3.0: the ColecoVision's ports, or the line below (6 bytes)
+AmgPortMirB	EQU	*
+	ELSE
 	LEA	Ins+($40*4),A0
+	ENDC
 	LEA	Outs+($40*4),A1
 	MOVEQ	#$40,D0
 .p:	CMP.B	#$80,D0
@@ -870,6 +897,9 @@ AmgPortMirror:
 	ADDQ.W	#4,A1
 	ADDQ.B	#1,D0
 	BNE.S	.p
+	IFD	AMG_COLECO
+AmgPortMirD	EQU	*
+	ENDC
 	MOVEM.L	(SP)+,D0/A0-A1
 	RTS
 
@@ -882,6 +912,11 @@ AmgOutData:	JMP	([Outs+($BE*4)])
 
 	IFD	AMG_TMSMODES
 	SECTION	AmgTms,CODE
+	IFD	AMG_TMSG1
+	IFND	AMG_COLECO
+	FAIL	"AMG_TMSG1 needs AMG_COLECO (its code is in AmgColeco.asm's last hunk)"
+	ENDC
+	ENDC
 
 ; The VDP's TMS9918 modes (register 0 bit 2, M4, clear), which v0.8 drew as mode 4: text (M1)
 ; and Graphic II (M3) with the TMS sprites, in the VDP's fixed palette (CRAM is not used in these
@@ -912,8 +947,13 @@ AmgTmsWhich:
 	BNE.S	.none
 	MOVEQ	#2,D0
 	RTS
-.m3off:	CMP.B	#$10,D0
+.m3off:
+	IFD	AMG_TMSG1
+	JMP	AmgColTmsWhich		; 3.0: Graphic I and multicolour too (the same 6 bytes)
+	ELSE
+	CMP.B	#$10,D0
 	BNE.S	.none
+	ENDC
 	MOVEQ	#1,D0
 	RTS
 .none:	MOVEQ	#0,D0
@@ -958,9 +998,17 @@ AmgTmsGfx:
 .full:	MOVE.L	D0,AmgTmsSnap
 	MOVE.W	D1,AmgTmsSnap+4
 	ST	AmgTmsFull
-.same:	CMP.B	#1,D7
+.same:
+	IFD	AMG_TMSG1
+	JMP	AmgColTmsGfx		; 3.0: Graphic I and multicolour too (6 + 6 bytes)
+	NOP
+	NOP
+	NOP
+	ELSE
+	CMP.B	#1,D7
 	BEQ	AmgTmsText
 	BRA	AmgTmsG2
+	ENDC
 
 ; Into a TMS mode: v0.8's second-palette plane (Plano5) and its record of it (Pant32) cleared,
 ; no background cell hides sprites (TabHideSpr, for the background priority setting), and the
@@ -1312,7 +1360,11 @@ AmgTmsRowM:	MACRO
 AmgTmsSpr:
 	BSR	AmgTmsWhich
 	CMP.B	#2,D0
+	IFD	AMG_TMSG1
+	BCC.S	.g2			; 3.0: Graphic I and multicolour have them too
+	ELSE
 	BEQ.S	.g2
+	ENDC
 	TST.B	D0
 	BNE.S	.none			; text mode has no sprites
 	JMP	AmgTmsS1		; v0.8's EscribeSpr
@@ -1502,7 +1554,13 @@ AmgTmsPal:
 	TST.B	D0
 	BNE.S	.ours
 	JMP	AmgTmsP1		; v0.8's PonePaletaMS
-.ours:	LEA	AmgTmsRGB,A0
+.ours:
+	IFD	AMG_COLECO
+	JMP	AmgColTmsPal		; 3.0: the ColecoVision's own colours, or the line below (6 bytes)
+AmgTmsPalB	EQU	*
+	ELSE
+	LEA	AmgTmsRGB,A0
+	ENDC
 	LEA	Color0+2,A1
 	MOVEQ	#$0F,D0
 	AND.B	VDPRegs+7,D0
@@ -1656,9 +1714,21 @@ AmgTmsStatus:
 	ADDQ.W	#1,D7
 	CMP.W	#32,D7
 	BCS.S	.p1
-.p1end:	CMP.W	#192,D4
+.p1end:
+	IFD	AMG_COLECO
+	IFD	AMG_CVST5
+	JMP	AmgSt5End		; 3.0: the lines no read has covered (AmgSt5.asm), then AmgColSt5
+	ELSE
+	JMP	AmgColSt5		; 3.0: and the fifth sprite's number (the same 6 bytes)
+	ENDC
+	ELSE
+	CMP.W	#192,D4
 	BCC.S	.no5
+	ENDC
 	BSET	#6,D5
+	IFD	AMG_COLECO
+AmgTmsSt5B	EQU	*
+	ENDC
 .no5:
 ; each line with two or more shown sprites: their pixels into a line of bits, from x = -32
 	MOVEQ	#$07,D0
@@ -1777,7 +1847,16 @@ AmgVdpStatRd:
 	AND.B	#$BF,D1
 	BRA.S	.done
 .tms:	AND.B	#$80,D1
+	IFD	AMG_COLECO
+	IFD	AMG_CVST5
+	JMP	AmgSt5Rd		; 3.0: the picture's lines so far first (AmgSt5.asm), then AmgColStatRd
+	ELSE
+	JMP	AmgColStatRd		; 3.0: and the fifth sprite's number (the same 6 bytes)
+	ENDC
+AmgVdpStRdB	EQU	*
+	ELSE
 	OR.B	AmgVdpSpr,D1
+	ENDC
 	CLR.B	AmgVdpSpr		; read: cleared, as the frame interrupt is
 .done:	AND.B	#$3F,Estado(A3)
 	BCHG	#5,Estado(A3)
@@ -1936,11 +2015,24 @@ AmgPsgPlay:
 	MOVE.W	#$0008,$96(A6)		; AUD3 off
 	TST.B	D2
 	BEQ.S	.pulse
+	IFD	AMG_COLECO
+	MOVE.L	AmgColWhP,$D0(A6)	; 3.0: Sega's or the TI chip's (AmgColeco.asm; the same 8 bytes)
+	ELSE
 	MOVE.L	#AmgPsgWhite,$D0(A6)
+	ENDC
 	MOVE.W	#AMG_PSGWHITE/2,$D4(A6)
 	BRA.S	.wait
+	IFD	AMG_COLECO
+.pulse:	JMP	AmgColPulseT		; 3.0: Sega's or the TI chip's (6 + 8 bytes)
+	NOP
+	NOP
+	NOP
+	NOP
+AmgPsgWaitB	EQU	*
+	ELSE
 .pulse:	MOVE.L	#AmgPsgPulse,$D0(A6)
 	MOVE.W	#16/2,$D4(A6)
+	ENDC
 .wait:	MOVEQ	#0,D0
 	MOVE.W	AmgPsgPer,D0
 	DIVU.W	#227,D0

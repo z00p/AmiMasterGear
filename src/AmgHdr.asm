@@ -66,9 +66,16 @@ AmgHdrPick:
 	BSR	AmghScrSet
 .np:
 	ENDC
+	IFD	AMG_COLECO
+	JMP	AmgColHdr			; 3.0: a ColecoVision cartridge, else the three below
+	NOP					; (AmgColeco.asm; 6 + 4 bytes)
+	NOP
+AmgHdrCcB	EQU	*
+	ELSE
 	MOVEQ	#1,D1				; Cartridges > Auto-Detect Settings
 	MOVEQ	#AMGH_ITEM,D0
 	JSR	CogeCheck
+	ENDC
 	BNE.S	.on
 	MOVE.B	#"O",AmghSrc
 	BRA	.done
@@ -142,6 +149,9 @@ AmgHdrPick:
 	ST	AmghPalNow
 	MOVEQ	#0,D1
 	BSR	AmghScrSet
+	ENDC
+	IFD	AMG_COLECO
+AmgHdrDoneB	EQU	*
 	ENDC
 .done:
 	IFD	AMG_HDRTEST

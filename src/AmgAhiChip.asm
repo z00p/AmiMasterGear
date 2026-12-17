@@ -315,6 +315,33 @@ AHINZ	MACRO
 .k\@:
 	ENDM
 
+	IFD	AMG_COLECO
+; 3.0: the TI chip's noise (the ColecoVision's): 15 bits, bit 0 xor bit 1 (white) in at bit 14.
+; AhiNzLfsr holds it one bit up (bits 15-1), so that it starts at $8000 as Sega's does and
+; AhiChipInit and AhiPsgByte stay as they are.
+AHINZT	MACRO
+	BCHG	#0,AhiNzPh
+	BNE.S	.k\@			; the timer's second flip: no shift
+	MOVE.W	AhiNzLfsr,D1
+	LSR.W	#1,D1			; the register itself
+	MOVE.W	D1,D4
+	LSR.W	#1,D4
+	AND.W	AhiNzTap,D4
+	EOR.W	D1,D4			; bit 0: the new bit
+	LSR.W	#1,D1
+	ROR.W	#2,D4
+	AND.W	#$4000,D4
+	OR.W	D4,D1
+	MOVEQ	#0,D5
+	BTST	#0,D1
+	BEQ.S	.s\@
+	MOVEQ	#-1,D5
+.s\@:	ADD.W	D1,D1
+	MOVE.W	D1,AhiNzLfsr
+.k\@:
+	ENDM
+	ENDC
+
 ; ---- one channel's box sum over the span, x its level -> D3. A0 = the channel, D6 = the span.
 ; Uses D1-D5. NOISE: the shift register steps every second flip of the timer. A channel at volume
 ; 15 (off) still runs its timer (and the noise its shift register), as the chip does, so it comes
@@ -335,7 +362,11 @@ AHICH	MACRO
 	ADD.L	D1,D3
 	SUB.L	D4,D2
 	IFC	"\1","NOISE"
+	IFC	"\2","T"
+	AHINZT
+	ELSE
 	AHINZ
+	ENDC
 	ELSE
 	NOT.L	D5
 	ENDC
@@ -356,7 +387,11 @@ AHICH	MACRO
 .m\@:	CMP.L	D2,D4
 	BHI.S	.n\@
 	SUB.L	D4,D2
+	IFC	"\2","T"
+	AHINZT
+	ELSE
 	AHINZ
+	ENDC
 	MOVE.L	CH_PER(A0),D4
 	BRA.S	.m\@
 .n\@:	SUB.L	D2,D4
@@ -398,7 +433,112 @@ AHIHP	MACRO
 	ENDM
 
 ; ---- AhiN samples into AhiBuf from the frame's log. Uses D0-D7/A0-A5.
+	IFD	AMG_COLECO
+; the render as a macro, for 3.0's copy with the TI chip's noise (AmgColeco.asm's last hunk):
+; \1 the noise (S: Sega's; T: the TI chip's; not empty: vasm 2.0f loops on an empty first
+; argument passed on to AHICH), \2 the call (BSR here, JSR from there)
+AHIRENDER	MACRO
+	MOVEQ	#0,D7
+	MOVE.W	AhiN,D7
+	BEQ	.end
+	IFD	AMG_SOUNDMENU
+	MOVE.L	AhiSpanFix,D6		; the AGA display: the chip's own clock a sample (AmgSndMenu.asm),
+	BNE.S	.fix			; as the Amiga's frame is not the console's
+	ENDC
+	TST.B	AmgFrmAuto		; the frame's Z80 cycles
+	BEQ.S	.typ
+	MOVE.W	AmgFrmN,D0
+	MULU.W	AmgHPer,D0
+	BRA.S	.cy
+.typ:	MOVE.L	#255*HPeriod,D0		; a typed V.Lines: line 255 lasts VLines
+	MOVEQ	#0,D1
+	MOVE.W	Regs+VLines,D1
+	ADD.L	D1,D0
+.cy:	LSL.L	#4,D0			; / 16 steps, x 256
+	DIVU.L	D7,D0
+	MOVE.L	D0,D6			; the span, 24.8 steps
+	IFD	AMG_SOUNDMENU
+.fix:
+	ENDC
+	MOVE.L	AhiLogP,AhiLogE
+	LEA	AhiLog,A4
+	\2	AhiChipIdx
+	LEA	AhiBuf,A3
+	CLR.L	AhiCS
+	SUBQ.W	#1,D7
+.s:	MOVE.L	AhiCS,D0
+	CMP.L	AhiNIdx,D0
+	BCS.S	.r
+	\2	AhiChipWrite
+	BRA.S	.s
+.r:	LEA	AhiCh+3*CH_SIZE,A0
+	AHICH	NOISE,\1
+	MOVEQ	#0,D0			; left
+	SUB.L	A5,A5			; right
+	SWAP	D7			; the pan in D7's high word (the count in the low)
+	MOVE.B	AhiPanNow,D7
+	SWAP	D7
+	BTST	#16+3,D7
+	BEQ.S	.n1
+	ADD.L	D3,A5
+.n1:	BTST	#16+7,D7
+	BEQ.S	.n2
+	ADD.L	D3,D0
+.n2:	LEA	AhiCh,A0
+	AHICH	TONE
+	BTST	#16+0,D7
+	BEQ.S	.a1
+	ADD.L	D3,A5
+.a1:	BTST	#16+4,D7
+	BEQ.S	.a2
+	ADD.L	D3,D0
+.a2:	LEA	CH_SIZE(A0),A0
+	AHICH	TONE
+	BTST	#16+1,D7
+	BEQ.S	.b1
+	ADD.L	D3,A5
+.b1:	BTST	#16+5,D7
+	BEQ.S	.b2
+	ADD.L	D3,D0
+.b2:	LEA	CH_SIZE(A0),A0
+	AHICH	TONE
+	BTST	#16+2,D7
+	BEQ.S	.c1
+	ADD.L	D3,A5
+.c1:	BTST	#16+6,D7
+	BEQ.S	.c2
+	ADD.L	D3,D0
+.c2:	DIVS.L	D6,D0
+	AHIHP	AhiDcL
+	MOVE.W	D0,(A3)+
+	MOVE.L	A5,D0
+	DIVS.L	D6,D0
+	AHIHP	AhiDcR
+	MOVE.W	D0,(A3)+
+	ADDQ.L	#1,AhiCS
+	DBF	D7,.s
+.w:	CMP.L	AhiLogE,A4		; writes left (a line at the frame's very end)
+	BCC.S	.lf
+	\2	AhiChipWrite
+	BRA.S	.w
+.lf:	TST.B	AhiLogFull
+	BEQ.S	.end
+	\2	AhiChipSync		; the log ran out: the frame's last writes from PSG_Tab
+	MOVE.B	AmgPsgLatch,AhiLatch
+	TST.B	Regs+Consola
+	BEQ.S	.end
+	MOVE.B	AhiPan,AhiPanNow
+.end:	MOVE.L	#AhiLog,AhiLogP
+	SF	AhiLogFull
+	MOVE.W	Regs+CurLine,AhiLine0
+	RTS
+	ENDM
+	ENDC
+
 AhiChipRender:
+	IFD	AMG_COLECO
+	AHIRENDER	S,BSR
+	ELSE
 	MOVEQ	#0,D7
 	MOVE.W	AhiN,D7
 	BEQ	.end
@@ -493,6 +633,7 @@ AhiChipRender:
 	SF	AhiLogFull
 	MOVE.W	Regs+CurLine,AhiLine0
 	RTS
+	ENDC
 
 ; Mesen's volume table (SmsPsg.h): 2 dB steps, 15 = off
 AhiVolLut:	DC.W	8191,6507,5168,4105,3261,2590,2058,1642,1298,1031,819,651,517,410,326,0

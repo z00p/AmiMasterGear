@@ -1,8 +1,8 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 2.5] [--draft]   -> build/release/
+  python tools/make_release.py [--version 3.0] [--draft]   -> build/release/
 
-Builds the programs (2.5: `sh build.sh rel25`, 2.4: rel24, AGA and RTG; 2.3 and 2.3.1: rel23 / rel231, AGA,
+Builds the programs (3.0: `sh build.sh rel30`, 2.5: rel25, 2.4: rel24, AGA and RTG; 2.3 and 2.3.1: rel23 / rel231, AGA,
 RTG and RTGAHI) and the pad test cartridges (tools/padtest_sms.py, needs sjasmplus) and stages:
 
   build/release/AmiMasterGear.info          the drawer's icon
@@ -33,19 +33,26 @@ import textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "release")
 PKG = os.path.join(OUT, "AmiMasterGear")
-ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin"}
+ROM_EXT = {".sms", ".gg", ".sg", ".sc", ".mv", ".sav", ".zip", ".lha", ".lzx", ".rom", ".bin", ".col"}
 PROGRAMS3 = {"AGA": "AGA", "RTG": "RTG", "RTG AHI": "RTGAHI"}  # 2.3, 2.3.1: name in the package: build/<rel>/<file>
 PROGRAMS2 = {"AGA": "AGA", "RTG": "RTG"}                     # 2.4 on: AHI is a Sound menu choice in both
 PROGRAMS = PROGRAMS3                                         # set per version in stage()
 TOOLTYPES = {"RTG AHI": ["AHIMODE=AUTO"]}                   # 2.3: the RTG AHI icon's ToolTypes
-RELS = {"2.3": "rel23", "2.3.1": "rel231", "2.4": "rel24", "2.5": "rel25"}   # sh build.sh <target> per version
+RELS = {"2.3": "rel23", "2.3.1": "rel231", "2.4": "rel24", "2.5": "rel25", "3.0": "rel30"}   # sh build.sh <target> per version
 DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026",
          "2.3": "12.12.2026", "2.3.1": "13.12.2026", "2.4": "15.12.2026",
-         "2.5": "16.12.2026"}
+         "2.5": "16.12.2026", "3.0": "17.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
              "PadTest.sms and PadTest.gg are the pad test (see ReadMe.txt).\n")
+CART_NOTE30 = ("Put your cartridge images (.sms, .gg and .col files) here, or browse to\n"
+               "them anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
+               "PadTest.sms and PadTest.gg are the pad test (see ReadMe.txt).\n"
+               "\n"
+               "ColecoVision games also need the console's BIOS (not included): put\n"
+               "your copy in the AmiMasterGear drawer as coleco.rom, not here (see\n"
+               "ColecoVision in ReadMe.txt).\n")
 STATES_NOTE = ("Load State and Save State open this drawer. A save state is the whole\n"
                "state of a running game, saved as a .state file. .Frozen files from\n"
                "older versions load too.\n")
@@ -291,7 +298,7 @@ def unfinished(texts):
 
 def stage(version, draft=False):
     global PROGRAMS
-    PROGRAMS = PROGRAMS2 if version in ("2.4", "2.5") else PROGRAMS3
+    PROGRAMS = PROGRAMS2 if version in ("2.4", "2.5", "3.0") else PROGRAMS3
     exes = build_programs(version)
     pads = pad_tests()
     if os.path.isdir(OUT):
@@ -320,7 +327,8 @@ def stage(version, draft=False):
         put(os.path.join(PKG, f + ".info"), page)
     di = drawer_icon(draw_drawer())
     put(os.path.join(OUT, "AmiMasterGear.info"), drawer_icon(draw_drawer(), 460, 220))
-    for name, fname, note in (("Cartridges", "Put cartridges here.txt", CART_NOTE),
+    for name, fname, note in (("Cartridges", "Put cartridges here.txt",
+                               CART_NOTE30 if version == "3.0" else CART_NOTE),
                               ("States", "Save states go here.txt", STATES_NOTE)):
         put(os.path.join(PKG, name + ".info"), di)
         put(os.path.join(PKG, name, fname), note)
@@ -348,4 +356,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "2.5", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "3.0", "--draft" in a)

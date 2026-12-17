@@ -36,12 +36,25 @@ AmgRtgTms:
 	BCC	.blank
 	LEA	VRAM,A0
 	LEA	AmgRtgIdx,A1
+	IFD	AMG_TMSG1
+	JMP	AmgColRtgMode		; 3.0: Graphic I and multicolour too (AmgColeco.asm; 6 + 10 bytes)
+	NOP
+	NOP
+	NOP
+	NOP
+	NOP
+AmgRtgTmsTxB	EQU	*
+	ELSE
 	CMP.B	#1,D6
 	BEQ.S	.text
 	BSR	AmgRtgTmsG2
 	BSR	AmgRtgTmsSpr
 	BRA.S	.conv
+	ENDC
 .text:	BSR	AmgRtgTmsTx		; text mode has no sprites
+	IFD	AMG_TMSG1
+AmgRtgTmsCvB	EQU	*
+	ENDC
 .conv:	BSR	.dst
 	LEA	AmgRtgIdx,A1
 	LEA	AmgRtgTmsLut,A4
@@ -297,7 +310,12 @@ AmgRtgTmsSpr:
 
 ; ---- from AmgRtgLuts, OS alive: the 16 TMS colours in the screen's format (AmgRtgLutMS).
 AmgRtgTmsLuts:
+	IFD	AMG_COLECO
+	JMP	AmgColRtgLuts		; 3.0: the ColecoVision's own colours, or the line below (6 bytes)
+AmgRtgTmsLuB	EQU	*
+	ELSE
 	LEA	AmgTmsByte,A0
+	ENDC
 	LEA	AmgRtgLutMS,A1
 	LEA	AmgRtgTmsLut,A2
 	MOVEQ	#16-1,D1

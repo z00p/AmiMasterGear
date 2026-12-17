@@ -3,31 +3,32 @@ AmiMasterGear @VERSION@
 
 A Sega Master System and Game Gear emulator for AGA Amigas and
 Picasso96 graphics boards, in 68020 assembly, by Juan Antonio Gomez
-Galvez and z00p.
+Galvez and z00p. From 3.0 it also plays ColecoVision games.
 
 Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 16 December 2026. New in 2.5: on a widescreen mode
-the RTG program's big menu fills the whole width of the screen, with
-the labels in each group starting at the left ("Menu = 4:3" in the
-config brings back the old layout). 2.4 brought a Sound menu in both
-programs, with AHI as a choice beside Paula (the default), which
-replaced the separate RTG AHI program, and a fix for the TMS9918
-Graphic II picture on AGA. 2.3.1 fixed a hang in RTG AHI with AHI's
-own Paula modes. 2.3 brought sound through AHI (over a PiStorm's HDMI,
-for one), with the sound chip modelled in full and the Game Gear's
-stereo, and fixed a short stall about every 1.4 seconds in the RTG
-programs on a PiStorm. 2.2 brought the console's own frame timing, the
-console and region taken from the cartridge, the Master System's
-border in the game's backdrop colour, save states (called frozen games
-before), and fixes for Back to the Future Part III, Wolfchild, Gunstar
-Heroes on AGA, Sushi Nights and the noise after a menu visit. 2.1
-brought a choice of screen mode for the RTG program, the TMS9918
-picture modes on RTG and a Display menu. 2.0 brought the RTG program,
-which shows the game on a Picasso96 screen (PiStorm), with a big 1080p
-menu, scanlines and double buffering.
+Version @VERSION@, 17 December 2026. New in 3.0: ColecoVision games,
+with the Super Game Module and MegaCart cartridges (see
+"ColecoVision"). 2.5 made the RTG program's big menu fill the whole
+width of a widescreen mode, with the labels in each group starting at
+the left ("Menu = 4:3" in the config brings back the old layout). 2.4
+brought a Sound menu in both programs, with AHI as a choice beside
+Paula (the default), which replaced the separate RTG AHI program, and
+a fix for the TMS9918 Graphic II picture on AGA. 2.3.1 fixed a hang in
+RTG AHI with AHI's own Paula modes. 2.3 brought sound through AHI
+(over a PiStorm's HDMI, for one), with the sound chip modelled in full
+and the Game Gear's stereo, and fixed a short stall about every 1.4
+seconds in the RTG programs on a PiStorm. 2.2 brought the console's
+own frame timing, the console and region taken from the cartridge, the
+Master System's border in the game's backdrop colour, save states
+(called frozen games before), and fixes for Back to the Future Part
+III, Wolfchild, Gunstar Heroes on AGA, Sushi Nights and the noise
+after a menu visit. 2.1 brought a choice of screen mode for the RTG
+program, the TMS9918 picture modes on RTG and a Display menu. 2.0
+brought the RTG program, which shows the game on a Picasso96 screen
+(PiStorm), with a big 1080p menu, scanlines and double buffering.
 
 Two programs, one drawer:
 
@@ -48,7 +49,9 @@ config works as it is (no RtgMode line: Automatic), and so does a
 prefs file from 2.1 to 2.3.1 (see "Save states" and the Black Border
 note in "The menu"). With an older prefs file the sound starts on
 Paula. From 2.5 the big menu fills a widescreen mode's whole width;
-add "Menu = 4:3" to your config if you prefer the old layout.
+add "Menu = 4:3" to your config if you prefer the old layout. A 2.x
+config needs no ColecoVision lines: without them the defaults in the
+sample config apply.
 Upgrading from 2.3 or 2.3.1: RTG AHI is no longer in the package.
 Unpacking over it leaves the old RTG AHI in the drawer; delete it (and
 its icon) or keep it. To play through AHI in RTG, choose Sound > Sound
@@ -57,8 +60,8 @@ Output > AHI and Save Prefs.
 While a game runs, AmiMasterGear takes over the machine (both programs).
 Esc goes back to the menu.
 
-No games are included. You need cartridge images (.sms and .gg files)
-of your own: copies you may legally have, for example dumps of
+No games are included. You need cartridge images (.sms, .gg and .col
+files) of your own: copies you may legally have, for example dumps of
 cartridges you own, or homebrew games whose authors allow it.
 
 
@@ -68,10 +71,11 @@ Requirements
   later. Without a 68020 or AGA the program says "MC68020+ and AGA
   required!".
 - A 68020 or better. Tested on an A1200 with a PiStorm and in WinUAE.
-  A 68030/50 runs every game we measured at full speed, NTSC and PAL,
-  with room to spare (Micro Machines, the slowest: 128% of full speed
-  on NTSC, 156% on PAL). Measured in WinUAE set up to match a real
-  Blizzard 030/50, not on a real 030.
+  A 68030/50 runs every Master System and Game Gear game we measured
+  at full speed, NTSC and PAL, with room to spare (Micro Machines, the
+  slowest: 128% of full speed on NTSC, 156% on PAL); some ColecoVision
+  games are slower (see "ColecoVision"). Measured in WinUAE set up to
+  match a real Blizzard 030/50, not on a real 030.
 - asl.library (part of AmigaOS).
 - The RTG program: a PiStorm-class accelerator with Picasso96 and a
   16-bit screen mode. Tested on an A1200 with a PiStorm (Emu68) on
@@ -205,6 +209,76 @@ saved. Before, a state saved while a game was loading graphics came
 back with its first tiles overwritten (Gunstar Heroes' sky). It also
 restores the Z80's flag tables properly: 0.8 could leave later
 arithmetic wrong until you quit.
+
+
+ColecoVision
+------------
+From 3.0 both programs also play ColecoVision cartridges. The
+ColecoVision has the same Z80, video chip and sound chip as the Master
+System.
+
+The BIOS: the console's 8 KB BIOS is needed and is not included. Put
+your copy in the AmiMasterGear drawer as coleco.rom. To keep it
+somewhere else, give its path in AmiMasterGear.config
+("ColecoBIOS = Work:BIOS/coleco.rom") or as a BIOS= ToolType on the
+icon (the ToolType wins). Without it the program says "ColecoVision
+BIOS not found!" and the game screen stays black; Esc goes back to the
+menu.
+
+Cartridges: a .col file runs as a ColecoVision. So does a .rom or .bin
+file that starts like a ColecoVision cartridge and has no Sega header.
+The System row in the menu then shows ColecoVision; you can also set it
+by hand. MegaCart cartridges (over 32 KB) work; the largest we tried is
+512 KB.
+
+The Super Game Module: the SGM is an add-on with 32 KB more RAM and a
+second sound chip (an AY-3-8910). Many new games need it, and it is
+fitted by default: games that don't use it never switch it on and run
+as on a plain console. "ColecoSGM = 0" in AmiMasterGear.config takes
+it away, for a console without it; most games that need it then show
+their own "requires the Super Game Module" screen.
+
+Sound: the console's sound chip plays on Paula as for the Master
+System. With the SGM's chip in use, its three tones, noise and
+envelope are mixed with the console's noise and played on Paula's
+fourth voice (the left side), and the console's tones stay on the
+other three. Through AHI everything goes into AHI's mix.
+
+Keypads: the console's controllers have a 12-key keypad (0-9, * and
+#) as well as two fire buttons. Many games use the keypad to start or
+pick a skill level.
+
+  Top row 1 to 0            keypad 1 keys 1-9, 0
+  - and =                   keypad 1 * and #
+  Numeric pad 0-9           keypad 1 (or keypad 2, see below)
+  Numeric pad * and .       * and #
+  Space or Left Alt         left fire
+  Left Shift or Left Amiga  right fire
+
+"ColecoNumpad = 2" in the config puts the numeric pad on player 2's
+keypad; the top row stays player 1's.
+
+A joystick's fire button is the left fire, a second fire button the
+right. On a CD32 pad red and blue are the two fire buttons, and green,
+yellow, Play and the forward (right) shoulder are keypad keys 1, 2, *
+and #. "ColecoPadKeys" in the config changes them: four characters, in
+the order green, yellow, Play, forward shoulder, each 0-9, * or #, or
+- to keep that button's usual job (for example "ColecoPadKeys = 34-#").
+A pad in port 1 works player 2's keypad. The left shoulder goes back
+to the menu.
+
+Save states work for ColecoVision games too, with the SGM's RAM and
+sound chip.
+
+Speed: on a PiStorm the games tried so far play at full speed. On a
+68030/50 (AGA program, measured in WinUAE) the simpler games run at
+full speed (Donkey Kong about 125%), but busier ones do not: Galaxian
+about 75%, Alcazar about 85%, SGM games such as Knightmare about 70%.
+
+Not supported: the Super Action controller, the roller controller
+(trackball), the steering wheel (Expansion Module 2), the Atari 2600
+adapter (Expansion Module 1) and the ADAM computer. Sega's SG-1000,
+which has the same chips, is not supported either.
 
 
 The menu
@@ -568,6 +642,16 @@ AHI and back to the menu, the title bar saying "Sound: AHI: Emu68
 HDMI:16 bit stereo 48 kHz (low latency)". In WinUAE only: the menu at
 1280x720 and "Menu = 4:3".
 
+3.0, same machine, with test builds 257 (AGA) and 258 (RTG), which
+the release was made from: Donkey Kong Junior at normal speed on both
+programs; King's Valley (Super Game Module) on AGA with its sound on
+Paula, and on RTG through Emu68's HDMI audio at 16 bit, 48 kHz; Spy
+Hunter on RTG with clean screen edges; a KTRL CD32 pad's green button
+as keypad key 1, starting the game. The Super Game Module's sound on
+Paula was compared by ear with MAME's. In WinUAE only: the
+ColecoVision test set (74 games) against MAME and Mesen, and the
+68030 speeds.
+
 
 Known differences
 -----------------
@@ -586,6 +670,9 @@ Known differences
   60 Hz), register 0 changed partway down the screen.
 - Border: a backdrop change in the bottom border's own lines is not
   shown; the AGA program takes the backdrop register once a frame.
+- ColecoVision: a 64 KB Boxxle image that has its header in the first
+  bank, not the last as a MegaCart does, does not start. The Super
+  Action controller and the roller controller are not supported.
 
 
 Credits
@@ -608,8 +695,9 @@ permission. The CD32 pad read, the menu kit, the RTG mode kit and the
 AHI sound module are under the MIT licence (NOTICE.txt). It comes with
 no warranty.
 
-Sega Master System and Game Gear are trademarks of Sega. This project
-is not affiliated with or endorsed by Sega. Games are not included;
+Sega Master System and Game Gear are trademarks of Sega. ColecoVision
+is a trademark of its owner. This project is not affiliated with or
+endorsed by Sega or the owner of ColecoVision. Games are not included;
 they are copyright of their owners.
 
 

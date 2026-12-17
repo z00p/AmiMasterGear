@@ -1932,7 +1932,11 @@ OpenLFrozError:
 	ADD.W	#16-8,A1
 LFznBuc:
 
+	IFD	AMG_COLECO
+	JSR	AmgColFznLoad		; 3.0: the ColecoVision chunk, else LEA IRAM,A2 (same size)
+	ELSE
 	LEA	IRAM,A2
+	ENDC
 	MOVE.W	#($2000/4)-1,D0
 	CMP.L	#"IRAM",(A1)
 	BEQ	FznCopyMem
@@ -2130,10 +2134,19 @@ EsMasSys:
 
 ; ------------------------------------------
 
-	IFD	AMG_SRAM2
-SizeFrozen=$A400+$4400			; room for the SRM2 chunk
+	IFD	AMG_COLECO
+	IFD	AMG_CVSGM
+AmgFznCv=$2100+$8200			; 3.0: and the Super Game Module's (its 32K RAM, the AY)
 	ELSE
-SizeFrozen=$A400
+AmgFznCv=$2100				; 3.0: room for the ColecoVision chunk (its 8K RAM)
+	ENDC
+	ELSE
+AmgFznCv=0
+	ENDC
+	IFD	AMG_SRAM2
+SizeFrozen=$A400+$4400+AmgFznCv		; room for the SRM2 chunk
+	ELSE
+SizeFrozen=$A400+AmgFznCv
 	ENDC
 
 	CNOP	0,8
@@ -2308,7 +2321,11 @@ BucFlagDaa:
 	BSR	CopiaMem4
 	BSR	CanviChunk
 ; 	--------------------------------------------------
+	IFD	AMG_COLECO
+	JSR	AmgColFznSave		; 3.0: the ColecoVision chunk, then "FIN!" (same size)
+	ELSE
 	MOVE.L	#"FIN!",(A1)+
+	ENDC
 
 	MOVE.L	DirFrozen,A0
 	SUB.L	A0,A1
@@ -2962,7 +2979,11 @@ PonPrefs:
 	MOVE.L	#$8008000F,D1
 	MOVEQ	#0,D2
 	MOVE.B	$16(A5),D2
+	IFD	AMG_COLECO
+	AND.W	#$0003,D2		; 3.0: 2 ColecoVision too (the same 4 bytes)
+	ELSE
 	AND.W	#$0001,D2		; 0 Master System, 1 Game Gear
+	ENDC
 	BSR	OverrideTag
 	ENDC
 

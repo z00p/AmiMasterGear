@@ -62,8 +62,13 @@ AMGVL_OLD	= 289			; the second value: v0.8's frame (prefs $128)
 ; with interrupts on, the interrupt comes at the end of this OUT (MiraInter's forced check).
 AmgVdpR01:
 	SWAP	D2
+	IFD	AMG_COLECO
+	JMP	AmgColVdpR01		; 3.0: the two below, or the ColecoVision's NMI (the same 6 bytes)
+AmgVdpR01B	EQU	*
+	ELSE
 	TST.B	IFF(A3)
 	BEQ.S	.x
+	ENDC
 	MOVE.B	Estado(A3),D1
 	AND.B	#$C0,D1
 	BEQ.S	.x

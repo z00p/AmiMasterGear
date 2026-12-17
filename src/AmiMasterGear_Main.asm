@@ -90,6 +90,9 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V30
+	DC.B	"$VER: AmiMasterGear 3.0 (17.12.2026)",0,0
+	ELSE
 	IFD	AMG_V25
 	DC.B	"$VER: AmiMasterGear 2.5 (16.12.2026)",0,0
 	ELSE
@@ -118,6 +121,7 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -1000,7 +1004,11 @@ ClrPanBuc:
 	JSR	AmgPortMirror		; the ports' mirrors, as the console decodes them
 	ENDC
 	ENDC
+	IFD	AMG_COLECO
+	JSR	AmgColMapInit		; 3.0: the ColecoVision's pages, else MapperInit (same size)
+	ELSE
 	JSR	MapperInit
+	ENDC
 	BSR	CreaTabPag
 	IFD	AMG_FRAME
 	IFD	AMG_AGAL
@@ -1043,7 +1051,11 @@ ClrPanBuc:
 	ENDC
 	MOVEQ	#0,D1		;  (Usar solo en .w)
 	MOVEQ	#0,D2		;  (Usar solo en .b)
+	IFD	AMG_COLECO
+	JSR	AmgColPc0		; 3.0: $0100, or the ColecoVision's first opcode (AmgColeco.asm; same size)
+	ELSE
 	MOVE.L	#$0100,D2	;  (Truco para DEC/DJNZ)
+	ENDC
 	MOVEQ	#0,D3		;  F=00   (Flags/CCR)
 	MOVEQ	#0,D4		;  HL=0000
 	MOVEQ	#0,D5		;  BC=0000
@@ -5611,8 +5623,14 @@ SiModo2:
 AmgIrqChk:
 	MOVE.B	Estado(A3),D1
 	BPL.S	AmgIrqChkL
+	IFD	AMG_COLECO
+	JMP	AmgColIrq		; 3.0: the ColecoVision's NMI, or the test below (AmgColeco.asm;
+	NOP				; the same 10 bytes)
+	NOP
+	ELSE
 	BTST	#5,VDPRegs+1(PC)
 	BNE	InterRun
+	ENDC
 AmgIrqChkL:
 	ADD.B	D1,D1			; the line flag (bit 6) to bit 7
 	BPL.S	AmgIrqChkN
@@ -6016,7 +6034,11 @@ fps60NoDes:
 	IFD	AUTOSCR
 	ADDQ.L	#1,AutoCopers		; test builds: copper interrupts taken
 	ENDC
+	IFD	AMG_COLECO
+	JSR	AmgColKbd		; 3.0: the ColecoVision's keypad keys, then MiraTeclado (same size)
+	ELSE
 	JSR	MiraTeclado
+	ENDC
 	JSR	([JoyControlRut2.w,PC])
 
 	LEA	Regs(PC),A3
@@ -7536,7 +7558,11 @@ TabDirMask:	DS.L	256
 TocaPSG:
 	IFD	AMG_PSG
 	IFD	AMG_AHI
+	IFD	AMG_CVSGM
+	JMP	AmgSgmToca		; 3.0: the SGM's Paula stream, else AmgAhiToca (the same 6 bytes)
+	ELSE
 	JMP	AmgAhiToca		; the RTG AHI program: AHI or Paula (AmgAhi.asm)
+	ENDC
 	ELSE
 	JMP	AmgPsgPlay		; Amg10.asm
 	ENDC
@@ -8414,7 +8440,11 @@ LeeCD32Joypad:
 	BSR	ReadCD32
 	ENDC
 	IFD	AMG_PADMAP
+	IFD	AMG_COLECO
+	JSR	AmgColPadP1		; 3.0: a ColecoVision game: the extra buttons as keypad keys, then AmgPadMapP1 (same size)
+	ELSE
 	JSR	AmgPadMapP1		; Play = Pause/Start, shoulders = back to the menu
+	ENDC
 	ELSE
 	LSR.B	#1,D0
 	MOVEQ	#-1,D1
@@ -8475,7 +8505,11 @@ LeeCD32Joypad2:
 	BSR	ReadCD32
 	ENDC
 	IFD	AMG_PADMAP
+	IFD	AMG_COLECO
+	JSR	AmgColPadP2		; 3.0: a ColecoVision game: the extra buttons as keypad keys, then AmgPadMapP2 (same size)
+	ELSE
 	JSR	AmgPadMapP2		; Play = Pause/Start, shoulders = back to the menu
+	ENDC
 	ELSE
 	LSR.B	#1,D0
 	MOVEQ	#-1,D1
@@ -9107,4 +9141,7 @@ AmgRamLabel:	DC.B	"RAM as Binary",0	; hunk, so nothing else moves (GadToolsBox's
 	ENDC
 	IFD	AMG_SOUNDMENU
 	INCLUDE	"AmgSndMenu.asm"	; the Sound menu: Sound Output Paula / AHI, AHI Mode (last hunks)
+	ENDC
+	IFD	AMG_COLECO
+	INCLUDE	"AmgColeco.asm"		; 3.0: the ColecoVision (last hunks, so nothing else moves)
 	ENDC

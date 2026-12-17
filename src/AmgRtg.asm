@@ -76,8 +76,15 @@ SYNCEV	MACRO
 
 ; ---- PowerON, before MasterGearEmul: OS alive. Keeps every register.
 AmgRtgOpen:
+	IFD	AMG_COLECO
+	JMP	AmgColRtgOpen		; 3.0: AmgColPick, then the two below (AmgColeco.asm; 6 + 4 bytes)
+	NOP
+	NOP
+AmgRtgOpenB	EQU	*
+	ELSE
 	MOVEM.L	D0-D7/A0-A6,-(SP)
 	SF	AmgRtgOn
+	ENDC
 	SF	AmgRtgDraw
 	BSR	AmgRtgTables
 	MOVE.L	4.W,A6
@@ -240,8 +247,12 @@ AmgRtgClose:
 	IFD	AMG_RTGMODE
 	JSR	AmgModeTell		; a chosen mode that did not open: the menu says so
 	ENDC
+	IFD	AMG_COLECO
+	JMP	AmgColRtgClose		; 3.0: AmgColDone, then the two below (the same 6 bytes)
+	ELSE
 	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
+	ENDC
 
 AmgRtgShut:
 	SF	AmgRtgOn

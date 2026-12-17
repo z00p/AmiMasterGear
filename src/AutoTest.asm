@@ -9,7 +9,9 @@
 
 	SECTION	AutoTestCode,CODE
 
-AUTO_SERPER=30				; 115200 baud
+	IFND	AUTO_SERPER
+AUTO_SERPER=30				; 115200 baud (a test build may ask for faster: -DAUTO_SERPER=n)
+	ENDC
 
 ; A0/D0 = the command line
 AutoArgs:
@@ -51,6 +53,21 @@ AutoArgs:
 
 ; A0 = text. All registers kept.
 AutoPuts:
+	IFD	AUTOFILE
+; AUTOFILE (real A1200, no PC on the serial port): the text into a buffer instead, written to
+; PROGDIR:autolog.txt after each play with the OS alive (AutoFSave, from AmgColDone).
+	MOVEM.L	D0/A0-A1,-(SP)
+	MOVE.L	AutoFP,A1
+.fc:	MOVE.B	(A0)+,D0
+	BEQ.S	.fd
+	CMP.L	#AutoFBufE,A1
+	BCC.S	.fc
+	MOVE.B	D0,(A1)+
+	BRA.S	.fc
+.fd:	MOVE.L	A1,AutoFP
+	MOVEM.L	(SP)+,D0/A0-A1
+	RTS
+	ENDC
 	MOVEM.L	D0-D1/A0/A6,-(SP)
 	LEA	$DFF000,A6
 	MOVE.W	#AUTO_SERPER,$032(A6)
@@ -116,6 +133,9 @@ AutoFrame:
 	BNE.S	.nosq			; (Main's MiraInter)
 	ST	AutoSpArm
 .nosq:
+	ENDC
+	IFD	AUTOCOL
+	JSR	AmgColAuto		; 3.0 tests: the ColecoVision's keypad and fire plan (AmgColeco.asm)
 	ENDC
 	IFD	AUTOPAD
 ; Pad 1 buttons held over set frames (as tools/mesen_trace.lua's input=), through the keyboard
@@ -205,6 +225,12 @@ AutoFrame:
 	BSR	AutoPuts
 	IFD	AUTODUMP
 	BSR	AutoRegDump
+	ENDC
+	IFD	AUTOCOLDBG
+	JSR	AmgColDbg		; 3.0 tests: the ColecoVision's state (AmgColeco.asm)
+	ENDC
+	IFD	AUTOCD32
+	BSR	AutoCd32Line
 	ENDC
 	IFD	AUTODEL
 	BSR	AutoDelLine
@@ -1268,6 +1294,46 @@ AutoStops:	DC.L	4800,5160,5220,5280,5340,5400,0
 	IFD	AUTOSPEED
 AutoStops:	DC.L	1500,2250,3000,0
 	ELSE
+	IFD	AUTOCOL
+; 3.0, the ColecoVision: tools/cvbase.py's Mesen frames, the keypad plan in AmgColeco.asm
+	IFD	AUTOCOLSEQ
+; AUTOCOLSEQ=<frame>: 60 frames in a row from there (Spy Hunter's edges, frame by frame)
+AutoStops:
+AmgSeqN	SET	AUTOCOLSEQ
+	REPT	60
+	DC.L	AmgSeqN
+AmgSeqN	SET	AmgSeqN+1
+	ENDR
+	DC.L	0
+	ELSE
+	IFD	AUTOCOLLOGO
+AutoStops:	DC.L	120,150,180,210,240,270,300,330,360,390,420,450,480,540,0	; a homebrew's opening logo
+	ELSE
+	IFD	AUTOCOLEARLY
+AutoStops:	DC.L	300,600,700,800,850,900,950,1000,1100,1200,1500,0	; around the first key presses
+	ELSE
+	IFD	AUTOCOLSGMD
+AutoStops:	DC.L	1500,1560,1620,1680,1700,1720,1740,1760,1780,1800,0	; (SGM: Uridium's stop)
+	ELSE
+	IFD	AUTOCD32
+; CD32 keypad keys (ColecoPadKeys): a stop in each press of AutoCd32Plan, then the left shoulder
+AutoStops:	DC.L	600,803,1003,1103,1203,1303,1450,1600,0
+	ELSE
+	IFD	AUTOCOLSHORT
+AutoStops:	DC.L	300,1800,0	; real A1200 pass: the title and play (AUTOFILE)
+	ELSE
+	IFD	AUTOCOLDENSE
+AutoStops:	DC.L	1800,2000,2200,2400,2600,2800,3000,3200,3400,3600,0	; a hang's frame
+	ELSE
+AutoStops:	DC.L	300,1800,3600,0	; (Mesen has 60-3600: cvbase.py)
+	ENDC
+	ENDC
+	ENDC
+	ENDC
+	ENDC
+	ENDC
+	ENDC
+	ELSE
 	IFD	AUTOMM
 ; Micro Machines into a race, as scratchpad mmrace.lua does in Mesen: from frame 400 every 90
 ; frames Left for 4 frames and button 1 (with Start) at 45-48; from 1800 button 1 held.
@@ -1298,6 +1364,7 @@ AutoStops:	DC.L	1440,1500,1800,2100,2400,0
 AutoStops:	DC.L	300,600,1200,1800,0
 	ENDC
 	ENDC				; (AUTOWOLFQ)
+	ENDC				; (AUTOCOL)
 	ENDC
 	ENDC
 	ENDC
@@ -1502,5 +1569,137 @@ AutoA2Ring:	DS.B	16*16
 AutoA2End:
 AutoA2Tx:	DC.B	"@R A2 "
 	DS.B	64
+	CNOP	0,4
+	ENDC
+
+	IFD	AUTOFILE
+; test (real A1200): "@N <cartridge>" and the play's buffered lines appended to
+; PROGDIR:autolog.txt, then the buffer emptied. OS alive (AmgColDone). All registers kept.
+AutoFSave:
+	MOVEM.L	D0-D4/A0-A1/A6,-(SP)
+	MOVE.L	_DosBase,A6
+	MOVE.L	#AutoFName,D1
+	MOVE.L	#1005,D2		; MODE_OLDFILE
+	JSR	-30(A6)
+	MOVE.L	D0,D4
+	BNE.S	.end
+	MOVE.L	#AutoFName,D1
+	MOVE.L	#1006,D2		; MODE_NEWFILE
+	JSR	-30(A6)
+	MOVE.L	D0,D4
+	BEQ.S	.x
+	BRA.S	.w
+.end:	MOVE.L	D4,D1
+	MOVEQ	#0,D2
+	MOVEQ	#1,D3			; OFFSET_END
+	JSR	-66(A6)			; Seek
+.w:	LEA	FileNom,A0		; "@N <name>"
+	MOVE.L	A0,A1
+.l:	TST.B	(A1)+
+	BNE.S	.l
+	SUBQ.L	#1,A1
+	MOVE.L	D4,D1
+	MOVE.L	#AutoFNTx,D2
+	MOVEQ	#3,D3
+	JSR	-48(A6)			; Write
+	MOVE.L	D4,D1
+	MOVE.L	#FileNom,D2
+	MOVE.L	A1,D3
+	SUB.L	#FileNom,D3
+	JSR	-48(A6)
+	MOVE.L	D4,D1
+	MOVE.L	#AutoFNl,D2
+	MOVEQ	#1,D3
+	JSR	-48(A6)
+	MOVE.L	D4,D1
+	MOVE.L	#AutoFBuf,D2
+	MOVE.L	AutoFP,D3
+	SUB.L	D2,D3
+	BEQ.S	.c
+	JSR	-48(A6)
+.c:	MOVE.L	D4,D1
+	JSR	-36(A6)			; Close
+.x:	MOVE.L	#AutoFBuf,AutoFP
+	MOVEM.L	(SP)+,D0-D4/A0-A1/A6
+	RTS
+AutoFP:		DC.L	AutoFBuf
+AutoFName:	DC.B	"PROGDIR:autolog.txt",0
+AutoFNTx:	DC.B	"@N "
+AutoFNl:	DC.B	10
+	CNOP	0,4
+	SECTION	AutoFileBss,BSS
+	IFND	AUTOFILEMAX
+AUTOFILEMAX=2000000			; (Spy Hunter's 60 pictures: -DAUTOFILEMAX=14000000)
+	ENDC
+AutoFBuf:	DS.B	AUTOFILEMAX
+AutoFBufE:
+	SECTION	AutoTestCode,CODE
+	ENDC
+
+	IFD	AUTOCD32
+; test: the CD32 byte as AmgReadCD32 gave it (bit 1 Play, 2 left shoulder, 3 forward, 4 green,
+; 5 yellow, 6 red, 7 blue) with AutoCd32Plan's buttons ORed in over their frames. D0.B in/out.
+AutoCd32In:
+	MOVEM.L	D1-D3/A0,-(SP)
+	MOVE.B	D0,AutoCd32Raw
+	MOVE.L	AutoFrames,D1
+	LEA	AutoCd32Plan,A0
+.p:	MOVE.L	(A0)+,D2
+	BEQ.S	.e
+	MOVE.L	(A0)+,D3
+	CMP.L	D2,D1
+	BCS.S	.n
+	CMP.L	D3,D1
+	BHI.S	.n
+	OR.B	3(A0),D0
+.n:	ADDQ.L	#4,A0
+	BRA.S	.p
+.e:	MOVE.B	D0,AutoCd32Now
+	MOVEM.L	(SP)+,D1-D3/A0
+	RTS
+; from, to, buttons: green (1), yellow (2), Play (*), forward shoulder (#), red, left shoulder
+AutoCd32Plan:
+	DC.L	800,806,$10
+	DC.L	1000,1006,$20
+	DC.L	1100,1106,$02
+	DC.L	1200,1206,$08
+	DC.L	1300,1306,$40
+	DC.L	1500,1506,$04
+	DC.L	0
+; "@R PAD <read> <with the plan> <keypad 1 from pad 1's buttons> <keypad 1's keys>" (hex)
+AutoCd32Line:
+	MOVEM.L	D0-D2/A0-A1,-(SP)
+	LEA	AutoCd32Tx+7,A1
+	MOVE.B	AutoCd32Raw,D0
+	BSR.S	.h2
+	MOVE.B	AutoCd32Now,D0
+	BSR.S	.h2
+	MOVE.W	AmgColPadB1,D0
+	BSR.S	.h4
+	MOVE.W	AmgColKeys,D0
+	BSR.S	.h4
+	MOVE.B	#10,-1(A1)
+	CLR.B	(A1)
+	LEA	AutoCd32Tx,A0
+	BSR	AutoPuts
+	MOVEM.L	(SP)+,D0-D2/A0-A1
+	RTS
+.h4:	ROR.W	#8,D0
+	BSR.S	.h2
+	SUBQ.L	#1,A1
+	ROR.W	#8,D0
+.h2:	MOVEQ	#2-1,D2
+.d:	ROL.B	#4,D0
+	MOVEQ	#15,D1
+	AND.B	D0,D1
+	MOVE.B	.x(PC,D1.W),(A1)+
+	DBF	D2,.d
+	MOVE.B	#" ",(A1)+
+	RTS
+.x:	DC.B	"0123456789ABCDEF"
+AutoCd32Raw:	DC.B	0
+AutoCd32Now:	DC.B	0
+AutoCd32Tx:	DC.B	"@R PAD "
+	DS.B	32
 	CNOP	0,4
 	ENDC

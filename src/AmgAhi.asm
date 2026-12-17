@@ -149,8 +149,20 @@ AhiTTName:	DC.B	"AHIMODE",0
 
 ; ---- AmgRtgOpen's end, OS alive (Power ON and Continue). Keeps every register.
 AhiRunOpen:
+	IFD	AMG_COLECO
+	IFND	AMG_RTG
+	JMP	AmgColAhiOpen		; 3.0, AGA: AmgColPick, then the two below (6 + 4 bytes)
+	NOP
+	NOP
+AhiRunOpenB	EQU	*
+	ELSE
 	MOVEM.L	D0-D7/A0-A6,-(SP)
 	SF	AhiOn
+	ENDC
+	ELSE
+	MOVEM.L	D0-D7/A0-A6,-(SP)
+	SF	AhiOn
+	ENDC
 	SF	AhiPlay
 	SF	AhiGone
 	SF	AhiYld
@@ -425,7 +437,11 @@ AmgAhiToca:
 	MOVE.L	D0,AhiCostT
 	ENDC
 	IFD	AMG_AHICHIP
+	IFD	AMG_COLECO
+	JSR	AmgColAhiRender		; 3.0: Sega's noise or the TI chip's (the same 6 bytes)
+	ELSE
 	JSR	AhiChipRender		; stage 2: the chip, from the frame's logged writes
+	ENDC
 	ELSE
 	BSR	AhiRender
 	ENDC
@@ -658,7 +674,12 @@ AhiLeave:
 	JSR	AhiChipOff
 	ENDC
 	MOVEM.L	(SP)+,D0-D1/A0-A1
-.x:	MOVE.B	Filtro,D7
+.x:
+	IFD	AMG_CVSGM
+	JMP	AmgSgmLeave		; 3.0: the SGM's Paula stream off, then the MOVE (the same 6 bytes)
+	ELSE
+	MOVE.B	Filtro,D7
+	ENDC
 	RTS
 
 ; ---- AmgRtgClose's start, OS alive (the machine given back). Keeps every register.
@@ -688,8 +709,17 @@ AhiRunClose:
 	IFD	AMG_SOUNDMENU
 	JSR	AhiTell			; the menu's screen title: "Sound: ..." (AmgSndMenu.asm)
 	ENDC
+	IFD	AMG_COLECO
+	IFND	AMG_RTG
+	JMP	AmgColAhiClose		; 3.0, AGA: AmgColDone, then the two below (the same 6 bytes)
+	ELSE
 	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
+	ENDC
+	ELSE
+	MOVEM.L	(SP)+,D0-D7/A0-A6
+	RTS
+	ENDC
 
 	IFD	AMG_AHICYC
 ; ---- test: leave for the menu at AutoTest frames AMG_AHICYC and twice that; the menu's AutoTest

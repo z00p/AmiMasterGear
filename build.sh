@@ -10,6 +10,8 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel30                    the 3.0 programs: build/rel30/AGA and RTG (rel25's + the ColecoVision
+#                                        switches of the coleco target; 3.0 texts: AMG_V30)
 #   sh build.sh rel25                    the 2.5 programs: build/rel25/AGA and RTG (rel24's + the whole-width
 #                                        big menu AMG_WIDEMENU, AMG_WIDELABEL; 2.5 texts: AMG_V25)
 #   sh build.sh rel24                    the 2.4 programs: build/rel24/AGA and RTG (snd's, AMG_TMSFULL in,
@@ -25,6 +27,8 @@
 #                                        with the big 1080p menu (AMG_BIGMENU, src/AmgMenu.asm)
 #   sh build.sh snd                      the Sound menu test programs: build/snd/AGA and RTG (AHI a choice
 #                                        in both, AMG_SOUNDMENU; see snd below)
+#   sh build.sh coleco                   the 3.0 ColecoVision test programs: snd + AMG_COLECO + AMG_TMSG1,
+#                                        build/coleco/AGA and RTG (see coleco below)
 #   sh build.sh rtgahi                   the RTG AHI program (2.3): rtg + AMG_AHI + AMG_AHICHIP (AHISTAGE=1: stage 1), build/rtgahi/AmiMasterGear
 #   VASMDEFS="-DSWITCH=1" sh build.sh    extra assembler switches (with rel too)
 #   VASM=path/to/vasmm68k_mot sh build.sh  another assembler (tested: vasm 2.0f)
@@ -253,6 +257,22 @@ if [ "$1" = snd ]; then
   OUT=$d/RTG VASMDEFS="$VASMDEFS $snddefs -DAMG_V231=1" AMG_VER=$sv BUILDNAME="$sn RTG" sh "$0" rtg
   exit $?
 fi
+# coleco: 3.0, the ColecoVision (AMG_COLECO, src/AmgColeco.asm) with Graphic I and multicolour
+# (AMG_TMSG1): the snd programs with both, test builds titled "AmiMasterGear 3.0 - Coleco AGA|RTG -
+# test build <n>", into build/coleco/AGA and RTG (COLOUT=dir: elsewhere). snd and rel231 unchanged.
+# AMG_COLIFF2: LD A,I / LD A,R give the Z80's IFF2 in ColecoVision plays (docs/z80-fix-ledger.md).
+# AMG_CVDIRTY: a TMS cell is drawn again only when its bytes changed (docs/plan-coleco.md, Galaxian).
+# AMG_CVMEGA: MegaCart banking for carts over 32K, on by default since 16 Dec 2026 (Sonic and GG
+# Aleste II the same speed with and without); COLMEGA= (empty) builds without it.
+# AMG_CVMIRROR: the 1K RAM seen 8 times over $6000-$7FFF (the owner, 16 Dec 2026); COLMIR= builds without it.
+# AMG_CVSGM: the Super Game Module (src/AmgSgm.asm, AmgAy.asm; ColecoSGM in the config); COLSGM= without.
+# AMG_CVST5: the fifth-sprite flag line by line (src/AmgSt5.asm, Uridium); COLST5= without.
+# AMG_CVMRFOLD: the mirror's plain stores done in one go in the hooks (docs/plan-coleco.md); COLFOLD= without.
+if [ "$1" = coleco ]; then
+  SNDOUT=${COLOUT:-build/coleco} AMG_VER=${AMG_VER:-3.0} BUILDNAME=${BUILDNAME:-Coleco} \
+    VASMDEFS="$VASMDEFS -DAMG_COLECO=1 -DAMG_TMSG1=1 -DAMG_COLIFF2=1 -DAMG_CVDIRTY=1 ${COLMEGA--DAMG_CVMEGA=1} ${COLMIR--DAMG_CVMIRROR=1} ${COLSGM--DAMG_CVSGM=1} ${COLST5--DAMG_CVST5=1} ${COLFOLD--DAMG_CVMRFOLD=1}" sh "$0" snd
+  exit $?
+fi
 # rel24 builds the two 2.4 programs into build/rel24: snd's switches with AMG_TMSFULL always in
 # (SNDFIX is not read), no build info, the 2.4 texts (AMG_V24). AGA: the rel231 AGA list + the
 # Sound menu switches; RTG: rtgrel23 (rtg's list without BUILDINFO) + the same. The tested snd
@@ -279,6 +299,21 @@ if [ "$1" = rel25 ]; then
   for s in $AGA21 V21 $REL22 $AGA23 V25; do agadefs="$agadefs -DAMG_$s=1"; done
   OUT=build/rel25/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel25/RTG RELVER=V25 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# rel30 builds the two 3.0 programs into build/rel30: rel25's switches + the coleco target's
+# (ColecoVision, MegaCart, the RAM mirror, the Super Game Module, the fifth sprite line by line; COLMEGA,
+# COLMIR, COLSGM, COLST5 and COLFOLD are not read), no build info, the 3.0 texts (AMG_V30). The
+# tested coleco builds 257 (AGA) / 258 (RTG) differ from these in the version texts only, checked
+# hunk by hunk.
+REL30="$REL25 COLECO TMSG1 COLIFF2 CVDIRTY CVMEGA CVMIRROR CVSGM CVST5 CVMRFOLD"
+if [ "$1" = rel30 ]; then
+  reldefs=""
+  for s in $REL30; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V30; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel30/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel30/RTG RELVER=V30 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts

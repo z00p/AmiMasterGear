@@ -1,9 +1,80 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 2.5 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 3.0 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 3.0 (17 December 2026)
+
+`sh build.sh rel30` builds the two 3.0 programs (`build/rel30/AGA` and `RTG`): 2.5's switches,
+the ColecoVision (`AMG_COLECO`, `src/AmgColeco.asm`) and its parts below, and the 3.0 texts
+(`AMG_V30`). `sh build.sh rel25` still builds 2.5's programs byte for byte, and
+`sh build.sh coleco` builds the ColecoVision test programs. A Master System or Game Gear
+cartridge runs through the same code as in 2.5: every ColecoVision hook in an existing file is
+the same size as what it replaces, so all of 2.5's code stays where it was, and Sonic and GG
+Aleste II run at 2.5's speed.
+
+### ColecoVision
+- Both programs play ColecoVision cartridges. A `.col` file, or a `.rom` / `.bin` file that
+  starts like a ColecoVision cartridge and has no Sega header, sets the System row to
+  ColecoVision. It can also be set there by hand.
+- The BIOS (8 KB, not included): `coleco.rom` in the program's drawer, `ColecoBIOS = <path>` in
+  AmiMasterGear.config, or a `BIOS=` ToolType (which wins). Without it: "ColecoVision BIOS not
+  found!" and a black screen, Esc back to the menu.
+- The console's 1 KB of RAM is seen eight times over $6000-$7FFF, as on the real machine
+  (`AMG_CVMIRROR`, `AMG_CVMRFOLD`). Sydney Hunter and the Sacred Tribe writes to one copy and
+  reads from another; Spelunker's RAM test now fails on a console without the Super Game
+  Module, as it does on real hardware.
+- MegaCart cartridges over 32 KB, banked by reads of $FFC0-$FFFF (`AMG_CVMEGA`). Tried up to
+  512 KB (R-Type SGM).
+- The TMS9918's Graphic I and multicolour modes on AGA and RTG (`AMG_TMSG1`), the TMS9918's own
+  colours for a ColecoVision (Sega games keep theirs), four sprites a line, the fifth sprite's
+  number and the collision flag.
+- The fifth-sprite flag is worked out line by line, so a game that reads the status during the
+  picture sees the lines drawn so far (`AMG_CVST5`, Uridium's split screen).
+- The video chip's interrupt goes to the Z80's NMI. `LD A,I` and `LD A,R` give IFF2, as the Z80
+  does, in ColecoVision games (`AMG_COLIFF2`; Wonder Boy's title). Sega games keep Juan's
+  handlers.
+- AGA: a picture cell is drawn again only when its bytes changed (`AMG_CVDIRTY`). Galaxian
+  rewrites its whole screen every frame with the same values; on a 68030/50 it went from 44% to
+  81% of full speed, Alcazar from 43% to 97% (measured before the RAM mirror, which costs some
+  of it back: see Checked).
+- Sound: the SN76489 with the noise of Texas Instruments' own chip (a 15-bit shift register), on
+  Paula and through AHI.
+- Keypads: keypad 1 on the top row (1-0, - for *, = for #) and the numeric pad (* and . for *
+  and #); `ColecoNumpad = 2` puts the numeric pad on keypad 2. On a CD32 pad red and blue are
+  the fire buttons and green, yellow, Play and the forward shoulder keypad keys 1, 2, * and #
+  (`ColecoPadKeys` in the config changes them). The left shoulder goes back to the menu.
+- Save states keep the RAM, the MegaCart bank, the pad mode, the NMI line and the Super Game
+  Module. Load State puts the System row back to ColecoVision.
+
+### Super Game Module
+- The SGM (`AMG_CVSGM`, `src/AmgSgm.asm`): 8 KB of RAM over the BIOS (port $7F) and 24 KB at
+  $2000-$7FFF (port $53), and an AY-3-8910 on ports $50-$52. Fitted by default; `ColecoSGM = 0`
+  in AmiMasterGear.config gives a console without it. Games that don't use it never touch its
+  ports.
+- The AY-3-8910 (`src/AmgAy.asm`) follows MAME 0.289's model: its volume levels, the 16-step
+  envelope and the register read-back masks.
+- Paula: while a game uses the AY, its three tones, noise and envelope are mixed with the
+  SN76489's noise into one stream at 15.6 kHz on voice 3; the SN76489's tones stay on voices
+  0-2. A game that never uses the AY plays on Paula exactly as before.
+- AHI: the AY goes into AHI's mix with the SN76489.
+- While the SGM's 24 KB is switched on, the RAM mirror's extra work on writes is switched off, so
+  SGM games don't pay for the mirror.
+
+### Checked
+- In WinUAE (RTG pictures against Mesen 2 and MAME 0.289): the 30 classics, 39 homebrew titles
+  (all 21 that need the SGM) and 5 enhanced classics of the test set reach their titles and play.
+- On a 68030/50 (WinUAE, AGA program, share of full speed): Donkey Kong about 125%, Galaxian
+  about 75%, Alcazar about 85%, Knightmare SGM about 70%. Sonic and GG Aleste II as in 2.5.
+- On an A1200 with a PiStorm (Emu68), test builds 257 (AGA) and 258 (RTG): Donkey Kong Junior
+  at normal speed on both; King's Valley SGM on AGA with Paula (with one of AHI's own Paula modes
+  chosen, the program plays on Paula itself) and on RTG through Emu68's HDMI audio (16 bit, 48
+  kHz); Spy Hunter on RTG with clean screen edges; a CD32 pad's green button as keypad key 1,
+  starting a game. The Super Game Module's sound on Paula was also compared by ear with MAME's.
+- The release programs are test builds 257 (AGA) and 258 (RTG) with the 3.0 titles, About and
+  version string, checked hunk by hunk.
 
 ## 2.5 (16 December 2026)
 
@@ -111,6 +182,27 @@ byte for byte from tags v2.3.1 and v2.3. `sh build.sh snd` builds the Sound menu
   within run-to-run noise (WinUAE 030/50 rig).
 - Not tried on hardware: AHI heard on the AGA screen, and Insert's requester when the drawer it
   remembers has gone.
+
+### Fixed
+- AGA, TMS9918 Graphic II: a register change, or a switch into the mode, now draws the whole
+  picture again (`AMG_TMSFULL`, on in `sh build.sh snd`). Before, the drawing marked no row as
+  new in that case, so only cells whose VRAM had been written that frame were drawn and the rest
+  waited for the game's next write to them. Found with the ColecoVision work (coleco30), where it
+  left stale cells in Zaxxon. The RTG program draws these modes a line at a time and never had it.
+
+### Checked
+- The fix is one byte in each program (`MOVEQ #0` to `MOVEQ #-1`); `SNDFIX= sh build.sh snd`
+  builds snd without it, byte for byte as 450db91, and rel231 is unchanged.
+- Mesen 2 over the 674 Master System and Game Gear titles in the LaunchBox set (first 2400
+  frames, button 1 and Start pressed every 240 frames): only F-16 Fighting Falcon uses a TMS mode
+  (Graphic II from frame 930, after a Mode 4 Sega logo). With Black Sea Treasure Hunters (GG
+  homebrew, text and Graphic II): WinUAE AGA pictures with and without the fix are the same at
+  every stop (F-16 300 / 600 / 1200 / 1800, Black Sea 300-1520), and F-16's match Mesen's; RTG
+  pictures the same with and without. Neither title hits the case at those stops.
+- Mode 4 doesn't reach the changed byte. 030/50 rig, AGA, emulated frames per Amiga frame,
+  without / with: Sonic 130.0 / 167.0 and 128.9 / 167.4, Out Run 103.2 / 108.2
+  and 103.9 / 106.2, GG Aleste II 175.6 / 250.0 and 177.7 / 253.4 (run to run noise); Sonic's
+  AGA and RTG pictures the same with and without.
 
 ## 2.3.1 (13 December 2026)
 

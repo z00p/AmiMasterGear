@@ -1517,8 +1517,13 @@ AmgDrawerChk:
 ; ---- AhiTT (Workbench start): D5 = the icon's ToolTypes (0: none), A6 = icon.library: the GAMES
 ; ToolType -> AmgGamesDir. Keeps every register.
 AmgGamesTT:
+	IFD	AMG_COLECO
+	JMP	AmgColGamesTT		; 3.0: AmgColTT (BIOS=), then the two below (the same 6 bytes)
+AmgGamesTTB	EQU	*
+	ELSE
 	MOVEM.L	D0-D1/A0-A1,-(SP)
 	TST.L	D5
+	ENDC
 	BEQ.S	.x
 	MOVE.L	D5,A0
 	LEA	AmgGamesN(PC),A1
