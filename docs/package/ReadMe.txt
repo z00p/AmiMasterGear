@@ -9,9 +9,11 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 17 December 2026. New in 3.0: ColecoVision games,
-with the Super Game Module and MegaCart cartridges (see
-"ColecoVision"). 2.5 made the RTG program's big menu fill the whole
+Version @VERSION@, 25 December 2026. New in 3.1: ColecoVision games run
+much faster, the Super Game Module plays from both speakers on Paula,
+and Load State checks the file first (see "Save states"). 3.0 brought
+ColecoVision games, with the Super Game Module and MegaCart cartridges
+(see "ColecoVision"). 2.5 made the RTG program's big menu fill the whole
 width of a widescreen mode, with the labels in each group starting at
 the left ("Menu = 4:3" in the config brings back the old layout). 2.4
 brought a Sound menu in both programs, with AHI as a choice beside
@@ -210,6 +212,21 @@ back with its first tiles overwritten (Gunstar Heroes' sky). It also
 restores the Z80's flag tables properly: 0.8 could leave later
 arithmetic wrong until you quit.
 
+From 3.1, Load State checks the file before it touches the running
+game, and says why if it can't load it:
+
+  State of another console!     a ColecoVision state while System shows
+                                Master System or Game Gear, or the
+                                other way round. Insert the game the
+                                state belongs to first.
+  State needs ColecoSGM = 1!    the game was using the Super Game
+                                Module, and the config has it off.
+  Save state is incomplete!     the file is cut off.
+
+You can also insert a ColecoVision game and load its state without
+choosing Power ON (3.0 ran it as a Master System game). States from
+older versions still load.
+
 
 ColecoVision
 ------------
@@ -240,9 +257,9 @@ their own "requires the Super Game Module" screen.
 
 Sound: the console's sound chip plays on Paula as for the Master
 System. With the SGM's chip in use, its three tones, noise and
-envelope are mixed with the console's noise and played on Paula's
-fourth voice (the left side), and the console's tones stay on the
-other three. Through AHI everything goes into AHI's mix.
+envelope are mixed with the console's noise and third tone and played
+from both speakers; the console's first tone stays on the left and its
+second on the right. Through AHI everything goes into AHI's mix.
 
 Keypads: the console's controllers have a 12-key keypad (0-9, * and
 #) as well as two fire buttons. Many games use the keypad to start or
@@ -271,9 +288,10 @@ Save states work for ColecoVision games too, with the SGM's RAM and
 sound chip.
 
 Speed: on a PiStorm the games tried so far play at full speed. On a
-68030/50 (AGA program, measured in WinUAE) the simpler games run at
-full speed (Donkey Kong about 125%), but busier ones do not: Galaxian
-about 75%, Alcazar about 85%, SGM games such as Knightmare about 70%.
+68030/50 (AGA program, measured in WinUAE) most of the games measured
+now do too: Galaxian went from 75% in 3.0 to about 127%, Alcazar from
+88% to 120%, Knightmare SGM from 66% to 170%. The busiest are still too
+slow there: Uridium SGM about 66%, Zanac SGM about 85% in places.
 
 Not supported: the Super Action controller, the roller controller
 (trackball), the steering wheel (Expansion Module 2), the Atari 2600
@@ -652,6 +670,11 @@ Paula was compared by ear with MAME's. In WinUAE only: the
 ColecoVision test set (74 games) against MAME and Mesen, and the
 68030 speeds.
 
+3.1, same machine, with the release programs: Knightmare SGM with its
+sound on Paula from both speakers, Operation Wolf and Uridium. On a PC
+only: 198 cartridges against 3.0, the save state changes and the 68030
+speeds.
+
 
 Known differences
 -----------------
@@ -673,6 +696,9 @@ Known differences
 - ColecoVision: a 64 KB Boxxle image that has its header in the first
   bank, not the last as a MegaCart does, does not start. The Super
   Action controller and the roller controller are not supported.
+- ColecoVision on a 68030/50: the busiest Super Game Module games run
+  below full speed (Uridium SGM about 66%, Zanac SGM about 85% in
+  places).
 
 
 Credits

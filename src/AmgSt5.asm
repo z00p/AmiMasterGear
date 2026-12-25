@@ -38,13 +38,55 @@ AmgSt5Rd:
 	BEQ.S	.x			; picture off: no sprites
 	BTST	#4,VDPRegs+1
 	BNE.S	.x			; text: no sprites
+	IFD	AMG_CVSPR
+	BRA.S	.go
+.x:	JMP	AmgColStatRd
+.go:	MOVEM.L	D0/D2-D3/A0,AmgSt5Sv	; 3.1: AmgSt5Mid's usual case at once (a game polling the status
+	MOVE.W	CurLine(A3),D2		; reads it a few times a line): the table built, a line or two new
+	MOVE.W	AmgSt5L,D3
+	CMP.W	D3,D2
+	BEQ.S	.r			; no new line
+	BCS.S	.slow			; the next frame
+	BTST	#6,AmgVdpSpr
+	BNE.S	.rl			; a fifth not read yet: bit 6 and its number stay
+	TST.B	AmgSt5Ok
+	BEQ.S	.slow
+	MOVEQ	#$03,D0
+	AND.B	VDPRegs+1,D0
+	CMP.B	AmgSt5K1,D0
+	BNE.S	.slow
+	MOVE.B	VDPRegs+5,D0
+	CMP.B	AmgSt5K5,D0
+	BNE.S	.slow
+	MOVE.W	D2,AmgSt5L
+	LEA	AmgSt5Tab,A0
+	ADD.W	D3,A0
+	SUB.W	D3,D2
+	SUBQ.W	#1,D2
+.fl:	MOVE.B	(A0)+,D0
+	CMP.B	#$FF,D0
+	BNE.S	.ff
+	DBF	D2,.fl
+	MOVE.B	AmgSt5Last,AmgVdp5N
+	BRA.S	.r
+.ff:	MOVE.B	D0,AmgVdp5N
+	BSET	#6,AmgVdpSpr
+	BRA.S	.r
+.rl:	MOVE.W	D2,AmgSt5L
+.r:	MOVEM.L	AmgSt5Sv,D0/D2-D3/A0
+	JMP	AmgColStatRd
+.slow:	MOVEM.L	AmgSt5Sv,D0/D2-D3/A0
+	ENDC
 	MOVE.L	A7,AmgSt5A7
 	LEA	AmgSt5Stk,A7
 	MOVEM.L	D0-D7/A0-A2,-(A7)
 	BSR.S	AmgSt5Mid
 	MOVEM.L	(A7)+,D0-D7/A0-A2
 	MOVE.L	AmgSt5A7,A7
-.x:	JMP	AmgColStatRd
+	IFND	AMG_CVSPR
+.x:
+	ENDC
+	JMP	AmgColStatRd
 
 ; the lines from AmgSt5L up to CurLine (A3 = Regs)
 AmgSt5Mid:
@@ -171,3 +213,6 @@ AmgSt5Tab:	DS.B	192
 AmgSt5Cnt:	DS.B	192
 	DS.L	16
 AmgSt5Stk:
+	IFD	AMG_CVSPR
+AmgSt5Sv:	DS.L	4
+	ENDC

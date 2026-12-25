@@ -185,8 +185,13 @@ AyApply:
 ; ---- AyN samples into AyBuf (words, 0 to 3 x 8191), D6 = the span (24.8 ticks a sample). The
 ; frame's log applied at its samples. Uses D0-D7/A0-A4.
 AyRender:
+	IFD	AMG_AYFAST
+	JMP	AyRenderF		; 3.1: the same samples in runs (AmgAyFast.asm; the same 8 bytes)
+	NOP
+	ELSE
 	MOVEQ	#0,D7
 	MOVE.W	AyN,D7
+	ENDC
 	BEQ	.end
 	MOVE.L	AyLogP,AyLogE
 	LEA	AyLog,A4
@@ -334,6 +339,7 @@ AyRender:
 	MOVE.W	D0,(A2)+
 	ADDQ.L	#1,AyCS
 	DBF	D7,.s
+AyRenderW	EQU	*
 .w:	CMP.L	AyLogE,A4		; writes left (a line at the frame's very end)
 	BCC.S	.lf
 	BSR	AyApply
@@ -351,6 +357,7 @@ AyRender:
 .r13:	ADDQ.W	#1,D0
 	CMP.W	#16,D0
 	BNE.S	.rr
+AyRenderE	EQU	*
 .end:	MOVE.L	#AyLog,AyLogP
 	SF	AyLogFull
 	MOVE.W	Regs+CurLine,AyLine0

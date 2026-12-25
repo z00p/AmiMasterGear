@@ -21,6 +21,11 @@
 ; a game has written the AY (AmgAyUsed), voice 3 plays a stream made here, the AY and the
 ; SN76489's noise mixed (AmgSgmPaula); the SN76489's tones stay on voices 0-2 as ever. Until
 ; then, and for every other game, Paula is as before.
+; AMG_SGMBOTH (3.1, the owner, 25 Dec 2026: the sound came from the left speaker only, voice 3's
+; side): voice 2 (right) plays the same blocks as voice 3, started together with it and at the
+; same period, so they stay in step; the SN76489's tone 2, whose voice it was, is mixed into the
+; stream (AmgSgmT2). Tones 0 and 1 stay on voice 0 (left) and 1 (right). The bytes of the stream
+; are 3.0's while tone 2 is silent.
 
 	IFND	AMG_SPREAD
 	FAIL	AMG_CVSGM needs AMG_SPREAD (AmgSpSet)
@@ -455,7 +460,17 @@ AmgSgmLeave:
 AmgSgmPaStop:
 	LEA	$DFF000,A6
 	MOVE.W	#$0400,$9A(A6)
+	IFD	AMG_SGMBOTH
+	MOVE.L	D0,-(SP)		; voice 2 back to its tone wave (InitPSG's), silent till the next frame
+	MOVEQ	#6,D0			; (the stream's period is a line)
+	BSR	AmgSgmQuiet
+	MOVE.L	(SP)+,D0
+	MOVE.L	#ONDA,$C0(A6)
+	MOVE.W	#1,$C4(A6)
+	MOVE.W	#$8004,$96(A6)
+	ELSE
 	MOVE.W	#$0008,$96(A6)
+	ENDC
 	MOVE.W	#$0400,$9C(A6)
 	MOVE.L	A0,-(SP)
 	MOVE.L	VBRPun,A0
@@ -465,12 +480,41 @@ AmgSgmPaStop:
 	MOVE.B	#$FF,AmgPsgMode
 	RTS
 
+	IFD	AMG_SGMBOTH
+; voices 2 and 3 off and stopped, D0 lines waited. Paula only stops a voice after the second byte
+; of a word, and only with its interrupt bit set (the HRM's audio state diagram); the byte playing
+; now takes the rest of its period, those after it 124 clocks. A6 = $DFF000. Uses D0.
+AmgSgmQuiet:
+	MOVE.W	#$000C,$96(A6)
+	MOVE.W	#0,$C8(A6)
+	MOVE.W	#0,$D8(A6)
+	MOVE.W	#124,$C6(A6)
+	MOVE.W	#124,$D6(A6)
+	MOVE.W	#$8600,$9C(A6)		; (their interrupts are off)
+	MOVE.L	D1,-(SP)
+.lines:	MOVE.B	$06(A6),D1		; VHPOSR: the line
+.line:	CMP.B	$06(A6),D1
+	BEQ.S	.line
+	DBF	D0,.lines
+	MOVE.L	(SP)+,D1
+	RTS
+	ENDC
+
 ; ---- AUD3's interrupt (level 4; AmiMSX's FMXAud, z00p): Paula has just taken the block queued
 ; last time and plays it; queue the one after it, or the same again if the frame has not written
 ; it yet (late: a block repeats instead of a jump).
 	CNOP	0,4
 AmgSgmAud:
 	MOVEM.L	D0/A0,-(SP)
+	IFD	AUTOSGMSYNC
+	MOVE.W	$DFF01E,D0		; test: voices 2 and 3 take their blocks at the same moment?
+	AND.W	#$0600,D0		; (both ask for the interrupt here: AutoSpdLine prints the counts)
+	CMP.W	#$0600,D0
+	BEQ.S	.sync
+	ADDQ.W	#1,AmgSgmApart
+.sync:	ADDQ.W	#1,AmgSgmInts
+	MOVE.W	#$0200,$DFF09C
+	ENDC
 	BTST	#2,$DFF01F-1		; INTREQR bit 10 (AUD3)?
 	BEQ.S	.x
 	MOVE.W	#$0400,$DFF09C
@@ -488,9 +532,15 @@ AmgSgmAud:
 	MULU.W	#SGM_RB,D0
 	LEA	AmgSgmRing,A0
 	ADD.L	D0,A0
+	IFD	AMG_SGMBOTH
+	MOVE.L	A0,$DFF0C0		; voice 2 the same
+	ENDC
 	MOVE.L	A0,$DFF0D0
 	MOVE.W	(SP)+,D0
 	LSR.W	#1,D0
+	IFD	AMG_SGMBOTH
+	MOVE.W	D0,$DFF0C4
+	ENDC
 	MOVE.W	D0,$DFF0D4
 .x:	MOVEM.L	(SP)+,D0/A0
 	NOP
@@ -522,7 +572,11 @@ AmgSgmPaula:
 	LEA	PSG_Tab,A0
 	LEA	AmgPsgVol,A1
 	LEA	$A0(A6),A2
+	IFD	AMG_SGMBOTH
+	MOVEQ	#2-1,D3			; tone 2: AmgSgmT2
+	ELSE
 	MOVEQ	#3-1,D3
+	ENDC
 .tone:	MOVE.W	(A0)+,D0
 	AND.W	#$3FF,D0
 	MOVEQ	#$0F,D1
@@ -568,6 +622,10 @@ AmgSgmPaula:
 	SWAP	D1
 	EXT.L	D1
 	ENDC
+	IFD	AUTOPICSUM
+	MOVE.W	#261,D1		; tests: every frame the same length, and always a free block
+	MOVE.W	AmgSgmWr,AmgSgmPl
+	ENDC
 	MOVE.W	D1,AmgSgmN
 	MOVE.W	AmgSgmWr,D2		; a free block?
 	ADDQ.W	#1,D2
@@ -578,6 +636,9 @@ AmgSgmPaula:
 	MOVE.W	D1,AyN
 	MOVE.L	AmgSgmSpan,D6
 	JSR	AyRender
+	IFD	AMG_SGMBOTH
+	BSR	AmgSgmT2		; the SN76489's tone 2 added
+	ENDC
 ; the noise from PSG_Tab (its rate and level as AmgPsgPlay takes them, once a frame)
 	BSR	AmgSgmNzSet
 ; the mix, high-passed, to bytes
@@ -590,8 +651,12 @@ AmgSgmPaula:
 	MOVE.L	AmgSgmSpan,D6
 	MOVE.W	AmgSgmN,D7
 	SUBQ.W	#1,D7
+	IFD	AMG_AYFAST
+	JMP	AmgSgmMixF		; 3.1: the same bytes, the noise in runs (AmgAyFast.asm; the same 6 bytes)
+	ELSE
 .mx:	BSR	AmgSgmNz		; D3 = the noise, 0-8191
 	MOVEQ	#0,D0
+	ENDC
 	MOVE.W	(A0)+,D0
 	ADD.L	D3,D0
 	BSR	AmgSgmHp
@@ -603,7 +668,13 @@ AmgSgmPaula:
 	BGE.S	.c2
 	MOVEQ	#-128,D0
 .c2:	MOVE.B	D0,(A1)+
+	IFD	AMG_AYFAST
+	NOP
+	NOP
+AmgSgmMixE	EQU	*
+	ELSE
 	DBF	D7,.mx
+	ENDC
 	IFD	AUTOAYREC
 	MOVE.W	AmgSgmN,D0		; test: the block into the recording too
 	SUB.W	D0,A1
@@ -633,7 +704,12 @@ AmgSgmPaula:
 ; A6 = $DFF000. Uses D0-D1/A0.
 AmgSgmPaStart:
 	MOVE.W	#$0400,$9A(A6)
+	IFD	AMG_SGMBOTH
+	MOVE.W	#150,D0			; the slowest noise's period: 146 lines (once, as the stream starts)
+	BSR	AmgSgmQuiet
+	ELSE
 	MOVE.W	#$0008,$96(A6)
+	ENDC
 	LEA	AmgSgmRing,A0
 	MOVE.W	#SGM_NB*SGM_RB/4-1,D0
 .c:	CLR.L	(A0)+
@@ -651,6 +727,9 @@ AmgSgmPaStart:
 	MOVE.W	#1,AmgSgmWr
 	MOVE.W	AmgSgmN,AmgSgmLen
 	CLR.L	AmgSgmDc
+	IFD	AMG_SGMBOTH
+	CLR.L	AmgSgmT2L
+	ENDC
 	TST.B	AmgSgmPaOn
 	BNE.S	.v
 	MOVE.L	VBRPun,A0
@@ -662,12 +741,96 @@ AmgSgmPaStart:
 	MOVE.W	D0,$D4(A6)
 	MOVE.W	#SGM_PER,$D6(A6)
 	MOVE.W	#64,$D8(A6)
+	IFD	AMG_SGMBOTH
+	MOVE.L	#AmgSgmRing,$C0(A6)
+	MOVE.W	D0,$C4(A6)
+	MOVE.W	#SGM_PER,$C6(A6)
+	MOVE.W	#64,$C8(A6)
+	MOVE.W	#$0600,$9C(A6)
+	MOVE.W	#$800C,$96(A6)		; both in one write: they stay in step
+	ELSE
 	MOVE.W	#$0400,$9C(A6)
 	MOVE.W	#$8008,$96(A6)		; Paula takes block 0 and asks (AUD3) for the next at once
+	ENDC
 	MOVE.W	#$8400,$9A(A6)
+	IFD	AUTOSGMSYNC
+	MOVE.W	#$8200,$9A(A6)
+	ENDC
 	ST	AmgSgmPaOn
 	MOVE.L	#AyLog,AyLogP		; the AY's writes up to now: in the registers (AyRender's end)
 	RTS
+
+	IFD	AMG_SGMBOTH
+; the SN76489's tone 2 added to AyBuf's N samples: PSG_Tab's rate and level, once a frame, as the
+; tones on Paula's voices; each sample the fraction of its span the output was 1, x the level (0 to
+; 8191, as an AY channel: 128 apart on both sides is a tone's 255 on one). Its half period is that
+; of a voice at period 16N x AmgPsgKNow / 4096, so it is in tune with tones 0 and 1. Silent below
+; N = 8, as there. A voice swings evenly around 0, this 0 to the level: when the level changes, half
+; the change goes into the high-pass's state (y = x - state / 256), so a tone starts without a
+; step that it would have to settle (and clip) from. Uses D0-D7/A0-A1.
+AmgSgmT2:
+	MOVEQ	#0,D4			; D4 = the level
+	MOVEQ	#0,D0
+	MOVE.W	PSG_Tab+8,D0
+	AND.W	#$3FF,D0
+	CMP.W	#8,D0
+	BCS.S	.lv
+	MOVEQ	#$0F,D1
+	AND.B	PSG_Tab+10,D1
+	LEA	AhiVolLut,A1
+	MOVE.W	(A1,D1.W*2),D4
+.lv:	MOVE.L	D4,D2
+	SUB.L	AmgSgmT2L,D2
+	BEQ.S	.sm
+	MOVE.L	D4,AmgSgmT2L
+	ASL.L	#7,D2			; x 256 / 2
+	ADD.L	D2,AmgSgmDc
+.sm:	TST.W	D4
+	BEQ	.r
+	MOVE.L	AmgSgmSpan,D6
+	MOVE.W	AmgPsgKNow,D1
+	MULU.W	D6,D1
+	DIVU.L	#SGM_PER,D1
+	MULU.L	D1,D0
+	LSR.L	#8,D0
+	MOVE.L	D0,D5			; D5 = the half period (24.8 ticks)
+	MOVE.L	AmgSgmT2K,D3		; D3 = to the next flip
+	MOVEQ	#0,D2			; D2 = the output now, 0 or the level
+	TST.B	AmgSgmT2O
+	BEQ.S	.o
+	MOVE.W	D4,D2
+.o:	LEA	AyBuf,A0
+	MOVE.W	AmgSgmN,D7
+	SUBQ.W	#1,D7
+.l:	CMP.L	D6,D3
+	BLS.S	.f
+	SUB.L	D6,D3
+	ADD.W	D2,(A0)+
+	DBF	D7,.l
+	BRA.S	.e
+.f:	MOVE.L	D6,D0			; flips in this sample: D0 = the span left, D1 = the time on
+	MOVEQ	#0,D1
+.g:	SUB.L	D3,D0
+	TST.W	D2
+	BEQ.S	.g0
+	ADD.L	D3,D1
+.g0:	EOR.W	D4,D2
+	MOVE.L	D5,D3
+	CMP.L	D0,D3
+	BLS.S	.g
+	SUB.L	D0,D3
+	TST.W	D2
+	BEQ.S	.g1
+	ADD.L	D0,D1
+.g1:	MULU.L	D4,D1
+	DIVU.L	D6,D1
+	ADD.W	D1,(A0)+
+	DBF	D7,.l
+.e:	MOVE.L	D3,AmgSgmT2K
+	TST.W	D2
+	SNE	AmgSgmT2O
+.r:	RTS
+	ENDC
 
 ; the SN76489's noise for this frame from PSG_Tab: its period (24.8 ticks a shift) and level.
 ; Uses D0-D1.
@@ -814,6 +977,10 @@ AmgSgmWr:	DC.W	0
 AmgSgmPc:	DC.W	0
 AmgSgmUnder:	DC.W	0
 AmgSgmOver:	DC.W	0
+	IFD	AUTOSGMSYNC
+AmgSgmInts:	DC.W	0
+AmgSgmApart:	DC.W	0
+	ENDC
 AmgSgmLen:	DCB.W	SGM_NB,0
 AmgSgmA7:	DC.L	0
 AmgSgmRet:	DC.L	0
@@ -824,6 +991,12 @@ AmgSgmNzK:	DC.L	$2000
 AmgSgmNzP:	DC.L	$2000
 AmgSgmNzL:	DC.L	0
 AmgSgmV70:	DC.L	0
+	IFD	AMG_SGMBOTH
+AmgSgmT2K:	DC.L	$1000		; tone 2: to its next flip, and its output
+AmgSgmT2L:	DC.L	0		; its level in the frame before
+AmgSgmT2O:	DC.B	0
+	EVEN
+	ENDC
 	IFD	AUTOCOLDBG
 AmgSgmCnt:	DC.L	0		; test: switches
 AmgSgmAcc:	DC.L	0

@@ -786,6 +786,14 @@ bm_mbevs:
 ; sits after V.Lines in its row). Only the labels' IntuiTexts move (LeftEdge, relative to the gadget)
 ; and only to the left; the gadgets and their centred values stay. GadToolsBox/AmiMasterGear.s calls
 ; it after making the main window's gadgets. The 4:3 area: as before. Keeps every register.
+;  AMG_WIDESPEED (3.1, the owner: more space between Speed and its box): GadTools puts the label 8
+; pixels from the box, which touches at this size. It moves left by a third of the free room between
+; V.Lines' box and the label. At 4:3 (and on AGA) there is no room to share: as before.
+	IFD	AMG_WIDESPEED
+	IFND	AMG_VLCYCLE
+	FAIL	"AMG_WIDESPEED needs AMG_VLCYCLE"
+	ENDC
+	ENDC
 bm_wlabel:
 	movem.l	d0-d1/a0-a2,-(sp)
 	tst.b	RmnWide
@@ -798,7 +806,11 @@ bm_wlabel:
 	add.w	MainMenuText8+4,d1
 	lea	bm_wlgads(pc),a2
 .g:	move.w	(a2)+,d0
+	IFD	AMG_WIDESPEED
+	bmi.s	.spd
+	ELSE
 	bmi.s	.x
+	ENDC
 	lsl.w	#2,d0
 	lea	MainMenuGadgets,a0
 	move.l	(a0,d0.w),d0
@@ -818,6 +830,26 @@ bm_wlabel:
 	bra.s	.g
 .x:	movem.l	(sp)+,d0-d1/a0-a2
 	rts
+	IFD	AMG_WIDESPEED
+.spd:	move.l	MainMenuGadgets+GD_CPUspd*4,d0
+	beq.s	.x
+	move.l	d0,a0
+	move.l	26(a0),d0		; gg_GadgetText
+	beq.s	.x
+	move.l	d0,a1
+	move.l	MainMenuGadgets+GD_Vlines*4,d0
+	beq.s	.x
+	move.l	d0,a2
+	moveq	#0,d0
+	move.w	4(a0),d0		; the room: from V.Lines' right edge to the label's start
+	add.w	4(a1),d0
+	sub.w	4(a2),d0
+	sub.w	8(a2),d0
+	ble.s	.x
+	divu.w	#3,d0
+	sub.w	d0,4(a1)
+	bra.s	.x
+	ENDC
 bm_wlgads:
 	dc.w	GD_EmuType,GD_Vlines,-1
 	ENDC

@@ -1,8 +1,8 @@
 """Stage the AmiMasterGear release drawer (the archive itself is made with the Amiga's own LhA).
 
-  python tools/make_release.py [--version 3.0] [--draft]   -> build/release/
+  python tools/make_release.py [--version 3.1] [--draft]   -> build/release/
 
-Builds the programs (3.0: `sh build.sh rel30`, 2.5: rel25, 2.4: rel24, AGA and RTG; 2.3 and 2.3.1: rel23 / rel231, AGA,
+Builds the programs (3.1: `sh build.sh rel31`, 3.0: rel30, 2.5: rel25, 2.4: rel24, AGA and RTG; 2.3 and 2.3.1: rel23 / rel231, AGA,
 RTG and RTGAHI) and the pad test cartridges (tools/padtest_sms.py, needs sjasmplus) and stages:
 
   build/release/AmiMasterGear.info          the drawer's icon
@@ -38,10 +38,11 @@ PROGRAMS3 = {"AGA": "AGA", "RTG": "RTG", "RTG AHI": "RTGAHI"}  # 2.3, 2.3.1: nam
 PROGRAMS2 = {"AGA": "AGA", "RTG": "RTG"}                     # 2.4 on: AHI is a Sound menu choice in both
 PROGRAMS = PROGRAMS3                                         # set per version in stage()
 TOOLTYPES = {"RTG AHI": ["AHIMODE=AUTO"]}                   # 2.3: the RTG AHI icon's ToolTypes
-RELS = {"2.3": "rel23", "2.3.1": "rel231", "2.4": "rel24", "2.5": "rel25", "3.0": "rel30"}   # sh build.sh <target> per version
+RELS = {"2.3": "rel23", "2.3.1": "rel231", "2.4": "rel24", "2.5": "rel25", "3.0": "rel30",
+        "3.1": "rel31"}   # sh build.sh <target> per version
 DATES = {"1.3": "27.11.2026", "2.0": "28.11.2026", "2.1": "01.12.2026", "2.2": "09.12.2026",
          "2.3": "12.12.2026", "2.3.1": "13.12.2026", "2.4": "15.12.2026",
-         "2.5": "16.12.2026", "3.0": "17.12.2026"}
+         "2.5": "16.12.2026", "3.0": "17.12.2026", "3.1": "25.12.2026"}
 NOPOS = struct.pack(">ii", -0x80000000, -0x80000000)
 CART_NOTE = ("Put your cartridge images (.sms and .gg files) here, or browse to them\n"
              "anywhere else: AmiMasterGear's Insert requester opens this drawer.\n"
@@ -298,7 +299,7 @@ def unfinished(texts):
 
 def stage(version, draft=False):
     global PROGRAMS
-    PROGRAMS = PROGRAMS2 if version in ("2.4", "2.5", "3.0") else PROGRAMS3
+    PROGRAMS = PROGRAMS2 if version in ("2.4", "2.5", "3.0", "3.1") else PROGRAMS3
     exes = build_programs(version)
     pads = pad_tests()
     if os.path.isdir(OUT):
@@ -328,7 +329,7 @@ def stage(version, draft=False):
     di = drawer_icon(draw_drawer())
     put(os.path.join(OUT, "AmiMasterGear.info"), drawer_icon(draw_drawer(), 460, 220))
     for name, fname, note in (("Cartridges", "Put cartridges here.txt",
-                               CART_NOTE30 if version == "3.0" else CART_NOTE),
+                               CART_NOTE30 if version in ("3.0", "3.1") else CART_NOTE),
                               ("States", "Save states go here.txt", STATES_NOTE)):
         put(os.path.join(PKG, name + ".info"), di)
         put(os.path.join(PKG, name, fname), note)
@@ -356,4 +357,4 @@ def stage(version, draft=False):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    stage(a[a.index("--version") + 1] if "--version" in a else "3.0", "--draft" in a)
+    stage(a[a.index("--version") + 1] if "--version" in a else "3.1", "--draft" in a)

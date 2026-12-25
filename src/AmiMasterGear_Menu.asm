@@ -487,7 +487,11 @@ BucleMenu:
 	BNE.S	.noCart
 	LEA	AutoStartText,A0
 	JSR	AutoPuts
+	IFD	AUTOLOADST
+	JSR	AutoColdLoad		; test: Load State and Continue, no Power ON (AutoTest.asm)
+	ELSE
 	BSR	PowerON
+	ENDC
 	IFD	AMG_AHICYC
 .ahicyc:	TST.B	AhiCycMore		; test builds: AmgAhi.asm left for the menu: Continue
 	BEQ.S	.ahicyd
@@ -1926,7 +1930,11 @@ OpenLFrozError:
 
 	CMP.L	#"AmiM",(A1)+	; ID
 	BNE	NoEsfzn
+	IFD	AMG_FZNCON
+	JSR	AmgFznChk		; 3.1: that CMP, and the state whole and for this console (AmgFznCon.asm)
+	ELSE
 	CMP.L	#"Gfzn",(A1)+	; ID
+	ENDC
 	BNE	NoEsfzn
 
 	ADD.W	#16-8,A1

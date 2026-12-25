@@ -1,9 +1,77 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 3.0 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 3.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 3.1 (25 December 2026)
+
+`sh build.sh rel31` builds the two 3.1 programs (`build/rel31/AGA` and `RTG`): 3.0's switches, the
+ones below and the 3.1 texts (`AMG_V31`). `sh build.sh rel30` still builds 3.0's programs byte for
+byte.
+
+### Speed
+Apart from the Super Game Module on Paula (below), games look, play and sound as in 3.0.
+
+- ColecoVision background (`AMG_CVFAST`, `src/AmgCvFast.asm`): only what changed is drawn again, down
+  to the pixel line, also when a game flips between two screens or moves its patterns. 3.0 drew all
+  768 cells again then.
+- ColecoVision sprites, with the fifth-sprite and collision flags (`AMG_CVSPR`, `src/AmgCvSpr.asm`):
+  the same result with less work.
+- Super Game Module (`AMG_AYFAST`, `src/AmgAyFast.asm`): the AY-3-8910 is worked out from one change
+  of its output to the next, not sample by sample. The samples are the same.
+- Waiting loops (`AMG_IDLE`, `src/AmgIdle.asm`): when a game waits for the next line or frame in a
+  loop that changes nothing, the rest of the loop's rounds are done in one step. All three consoles.
+- The RAM mirror (`AMG_CVMRF2`, `src/AmgCvFold.asm`): `RST`, `PUSH AF` and `EX (SP),HL` / `IX` / `IY`
+  cost less.
+
+Share of full speed on a 68030/50, AGA program, without the frame limit (WinUAE):
+
+```
+                      3.0    3.1
+Donkey Kong           127%   129%
+Galaxian               75%   127%
+Alcazar                88%   120%
+Knightmare SGM         66%   170%
+R-Type SGM             59%   144%
+Uridium SGM            35%    66%
+Zanac SGM              57%    86%
+Sonic                 171%   230%
+GG Aleste II          178%   177%
+```
+
+### Sound
+- The Super Game Module on Paula plays from both speakers (`AMG_SGMBOTH`). In 3.0 it came from the
+  left one only. The console's third tone is mixed in with it while a game uses the module. AHI is
+  as before.
+
+### Save states
+`AMG_FZNCON`, `src/AmgFznCon.asm`:
+
+- A ColecoVision state loaded straight after Insert, without Power ON, carries on as a ColecoVision
+  game. 3.0 ran it as a Master System game.
+- A ColecoVision state is refused while the System row shows Master System or Game Gear, and the
+  other way round: "State of another console!". The running game is not touched. In 3.0 the state was
+  loaded over it and the game went on as junk.
+- A state that needs the Super Game Module's RAM is refused with `ColecoSGM = 0`: "State needs
+  ColecoSGM = 1!".
+- A cut-off state file is refused: "Save state is incomplete!".
+- States saved by older versions load as before.
+
+### Menu
+- RTG: more space between Speed and its box when the big menu fills a widescreen mode
+  (`AMG_WIDESPEED`).
+
+### Checked
+- 198 cartridges (77 ColecoVision, the rest Master System and Game Gear), 2400 frames each, 3.0
+  against 3.1's speed switches with the program's code run on a PC: every frame's picture, sprites,
+  memory, sound and palette the same. Nine games again in WinUAE, AGA and RTG: the same.
+- The sound from both speakers changes only the three games of the 77 that use the console's third
+  tone together with the module.
+- On an A1200 with a PiStorm (Emu68), with these two programs: Knightmare SGM with its sound on Paula
+  from both speakers, Operation Wolf and Uridium.
+- Not on a real 68030, 68040 or 68060.
 
 ## 3.0 (17 December 2026)
 

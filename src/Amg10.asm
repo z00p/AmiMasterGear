@@ -369,6 +369,12 @@ AmgScrTitle:	AMGBUILD
 AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
 	ELSE
+	IFD	AMG_V31			; the 3.1 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 3.1",0
+AmgSTitle:	DC.B	"AmiMasterGear 3.1.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 3.1",0
+AmgScrTitle:	DC.B	"AmiMasterGear 3.1 Screen.",0
+	ELSE
 	IFD	AMG_V30			; the 3.0 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 3.0",0
 AmgSTitle:	DC.B	"AmiMasterGear 3.0.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
@@ -444,10 +450,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V31
+AmgAb0:		DC.B	"AmiMasterGear 3.1",0
 	ELSE
 	IFD	AMG_V30
 AmgAb0:		DC.B	"AmiMasterGear 3.0",0
@@ -480,6 +490,7 @@ AmgAb0:		DC.B	"AmiMasterGear 1.3",0
 AmgAb0:		DC.B	"AmiMasterGear 1.2",0
 	ELSE
 AmgAb0:		DC.B	"AmiMasterGear 1.1",0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -1369,8 +1380,16 @@ AmgTmsSpr:
 	BNE.S	.none			; text mode has no sprites
 	JMP	AmgTmsS1		; v0.8's EscribeSpr
 .none:	RTS
-.g2:	MOVEQ	#8,D0
+.g2:
+	IFD	AMG_CVSPR
+	JMP	AmgCsSpr		; 3.1: drawn with less work (AmgCvSpr.asm; the same 10 bytes)
+	NOP
+	NOP
+AmgTmsSprB	EQU	*
+	ELSE
+	MOVEQ	#8,D0
 	BTST	#1,VDPRegs+1
+	ENDC
 	BEQ.S	.s8
 	MOVEQ	#16,D0
 .s8:	MOVE.W	D0,AmgSprW		; width and pattern rows
@@ -1677,7 +1696,12 @@ AmgTmsStatus:
 	AND.B	VDPRegs+5,D0
 	LSL.W	#7,D0
 	ADD.L	D0,A1			; A1 = the sprite table
+	IFD	AMG_CVSPR
+	JMP	AmgCsSt			; 3.1: the fifth sprite with less work (AmgCvSpr.asm; the same 6 bytes)
+AmgTmsStB	EQU	*
+	ELSE
 	LEA	AmgStCnt,A0
+	ENDC
 	MOVEQ	#(192/4)-1,D0
 .clr:	CLR.L	(A0)+
 	DBF	D0,.clr
@@ -1731,8 +1755,14 @@ AmgTmsSt5B	EQU	*
 	ENDC
 .no5:
 ; each line with two or more shown sprites: their pixels into a line of bits, from x = -32
+	IFD	AMG_CVSPR
+	JMP	AmgCsColl		; 3.1: and the collisions (the same 8 bytes)
+	NOP
+AmgTmsStCB	EQU	*
+	ELSE
 	MOVEQ	#$07,D0
 	AND.B	VDPRegs+6,D0
+	ENDC
 	LSL.W	#8,D0
 	LSL.W	#3,D0
 	LEA	VRAM,A4

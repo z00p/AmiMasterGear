@@ -10,6 +10,8 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel31                    the 3.1 programs: build/rel31/AGA and RTG (rel30's + the 3.1 speed switches
+#                                        and Load State's checks; 3.1 texts: AMG_V31)
 #   sh build.sh rel30                    the 3.0 programs: build/rel30/AGA and RTG (rel25's + the ColecoVision
 #                                        switches of the coleco target; 3.0 texts: AMG_V30)
 #   sh build.sh rel25                    the 2.5 programs: build/rel25/AGA and RTG (rel24's + the whole-width
@@ -314,6 +316,30 @@ if [ "$1" = rel30 ]; then
   for s in $AGA21 V21 $REL22 $AGA23 V30; do agadefs="$agadefs -DAMG_$s=1"; done
   OUT=build/rel30/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel30/RTG RELVER=V30 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# opt31 builds two test programs into build/opt31: rel30 + the 3.1 speed switches and Load State's
+# checks (docs/review31.md; "SW31=... sh build.sh opt31" for some of them only). Still the 3.0 texts.
+SW31=${SW31-IDLE CVFAST CVSPR AYFAST CVMRF2 FZNCON}
+if [ "$1" = opt31 ]; then
+  reldefs=""
+  for s in $REL30 $SW31; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V30; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/opt31/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/opt31/RTG RELVER=V30 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# rel31 builds the two 3.1 programs into build/rel31: opt31's with the 3.1 texts (AMG_V31) and the
+# Speed label's space in the full-width menu (AMG_WIDESPEED; the AGA program has no big menu), and
+# the SGM's sound on Paula from both speakers (AMG_SGMBOTH)
+if [ "$1" = rel31 ]; then
+  reldefs=""
+  for s in $REL30 $SW31 WIDESPEED SGMBOTH; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V31; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel31/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel31/RTG RELVER=V31 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts

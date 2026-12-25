@@ -121,6 +121,9 @@ AutoErrN:	DC.L	0
 ; After each emulated frame. The caller has saved the registers.
 AutoFrame:
 	ADDQ.L	#1,AutoFrames
+	IFD	AUTOPICSUM
+	BSR	AutoPicFrame		; tests: picture, sprites, memory and sound as sums, every frame
+	ENDC
 	IFD	AUTOA2CHK
 	BSR	AutoA2Frame		; test: the VDP pointer (A2) against DirVRAM
 	ENDC
@@ -522,6 +525,212 @@ AutoNmis:	DC.L	0
 AutoVbls:	DC.L	0
 	ENDC
 
+	IFD	AUTOPICSUM
+; AUTOPICSUM=<last frame>: "@R PIC <frame> <picture> <sprites> <memory> <sound> <palette>" every 50
+; frames, running sums over every frame so far, so two builds that give the same lines drew and
+; played the same in every one (tools/picab.py). Picture: the background planes in chip RAM
+; (PantGfx to Plano5's end); on a ColecoVision without PantGfx's second 32 bytes a line, which only
+; mode 4's scroll shows. Sprites: the eight hardware sprites. Memory: VRAM, IRAM, the VDP
+; registers and the Z80's PC, SP and registers as saved. Sound: PSG_Tab and the AY's registers.
+; LD A,R takes its low bits from the cycles left in the line in these builds, not the beam.
+AutoPicFrame:
+	MOVEM.L	D0-D7/A0-A6,-(SP)
+	IFND	AUTOPICFROM
+AUTOPICFROM	=1
+	ENDC
+	CMP.L	#AUTOPICFROM,AutoFrames	; a new visit (AUTOCYCLE): the sums from 0
+	BNE.S	.on
+	LEA	AutoPicS,A0
+	MOVEQ	#5-1,D0
+.z:	CLR.L	(A0)+
+	DBF	D0,.z
+	MOVE.W	#50,AutoPicN
+.on:
+	MOVEQ	#1,D7
+	IFD	AMG_COLECO
+	TST.B	AmgColOn
+	BEQ.S	.sega
+	MOVEQ	#0,D7
+.sega:
+	ENDC
+	LEA	PantGfx,A0
+	MOVE.L	AutoPicS,D1
+	MOVE.W	#256*4-1,D2
+.g:	MOVEQ	#8-1,D3
+.g1:	ROL.L	#1,D1
+	ADD.L	(A0)+,D1
+	DBF	D3,.g1
+	TST.B	D7
+	BNE.S	.g2
+	LEA	32(A0),A0
+	BRA.S	.g4
+.g2:	MOVEQ	#8-1,D3
+.g3:	ROL.L	#1,D1
+	ADD.L	(A0)+,D1
+	DBF	D3,.g3
+.g4:	DBF	D2,.g
+	LEA	Plano5,A0
+	MOVE.W	#256-1,D2
+.p:	MOVEQ	#16-1,D3
+.p1:	ROL.L	#1,D1
+	ADD.L	(A0)+,D1
+	DBF	D3,.p1
+	LEA	256-64(A0),A0
+	DBF	D2,.p
+	IFD	AMG_RTG			; the RTG program: its own frame
+	LEA	AmgRtgFB,A0
+	MOVE.L	#AMGR_RTG_W*AMGR_RTG_H/2-1,D2
+.r:	ROL.L	#1,D1
+	ADD.L	(A0)+,D1
+	SUBQ.L	#1,D2
+	BPL.S	.r
+	ENDC
+	MOVE.L	D1,AutoPicS
+	LEA	Sprit0,A0
+	MOVE.L	#(Sprit1-Sprit0)*8,D2
+	LEA	AutoPicS+4,A1
+	BSR	.add
+	LEA	VRAM,A0
+	MOVE.L	#$4000,D2
+	LEA	AutoPicS+8,A1
+	BSR	.add
+	LEA	IRAM,A0
+	MOVE.L	#$4000,D2
+	BSR	.add
+	LEA	VDPRegs,A0
+	MOVEQ	#12,D2
+	BSR	.add
+	LEA	Regs+Bufer,A0		; D0, D3-D7, A0, A1 (the Z80's), then the PC
+	MOVE.L	(A0),D0
+	BSR	.one
+	MOVEQ	#0,D0
+	MOVE.B	3*4+3(A0),D0
+	BSR	.one
+	MOVEQ	#0,D0
+	MOVE.W	4*4+2(A0),D0
+	BSR	.one
+	MOVE.W	5*4+2(A0),D0
+	BSR	.one
+	MOVE.W	6*4+2(A0),D0
+	BSR	.one
+	MOVE.W	7*4+2(A0),D0
+	BSR	.one
+	MOVE.W	8*4+2(A0),D0
+	BSR	.one
+	MOVE.W	9*4+2(A0),D0
+	BSR	.one
+	MOVE.L	13*4(A0),D0
+	MOVE.L	15*4(A0),A2
+	SUB.W	(A2),D0
+	EXT.L	D0
+	BSR	.one
+	LEA	AutoPicS+12,A1
+	LEA	PSG_Tab,A0
+	MOVEQ	#16,D2
+	BSR	.add
+	IFD	AMG_CVSGM
+	LEA	AyRegs,A0
+	MOVE.L	#AyStateEnd-AyRegs,D2	; (its state too)
+	BSR	.add
+	LEA	AyBuf,A0		; the last frame's samples, and the ring's
+	MOVE.L	#261*2-2,D2
+	BSR	.add
+	LEA	AmgSgmRing,A0
+	MOVE.L	#SGM_NB*SGM_RB,D2
+	BSR	.add
+	ENDC
+	LEA	AutoPicS+16,A1
+	LEA	Color0,A0
+	MOVE.L	#32*4,D2
+	BSR	.add
+	IFD	AUTOPICDET		; 60 frames from this one: VRAM, IRAM, VDP registers, the Z80's
+	MOVE.L	AutoFrames,D0		; registers and PC, each frame's own sums ("@R PIC 0001<frame> ...")
+	SUB.L	#AUTOPICDET,D0
+	BMI	.nd
+	CMP.L	#60,D0
+	BCC	.nd
+	LEA	AutoPicD,A0
+	MOVEQ	#5-1,D0
+.dz:	CLR.L	(A0)+
+	DBF	D0,.dz
+	LEA	VRAM,A0
+	MOVE.L	#$4000,D2
+	LEA	AutoPicD,A1
+	BSR	.add
+	LEA	IRAM,A0
+	MOVE.L	#$4000,D2
+	LEA	AutoPicD+4,A1
+	BSR	.add
+	LEA	VDPRegs,A0
+	MOVEQ	#12,D2
+	LEA	AutoPicD+8,A1
+	BSR	.add
+	LEA	Regs+Bufer,A0
+	MOVE.L	(A0),AutoPicD+12
+	MOVE.L	4*4(A0),D0
+	SWAP	D0
+	MOVE.W	3*4+2(A0),D0
+	SWAP	D0
+	MOVE.L	D0,AutoPicD+16
+	LEA	AutoPicT+7,A1
+	MOVE.L	AutoFrames,D0
+	BSET	#16,D0
+	BSR	.hex
+	LEA	AutoPicD,A2
+	MOVEQ	#5-1,D3
+.dl:	ADDQ.L	#1,A1
+	MOVE.L	(A2)+,D0
+	BSR	.hex
+	DBF	D3,.dl
+	LEA	AutoPicT,A0
+	BSR	AutoPuts
+.nd:
+	ENDC
+	SUBQ.W	#1,AutoPicN
+	BNE	.x
+	MOVE.W	#50,AutoPicN
+	LEA	AutoPicT+7,A1
+	MOVE.L	AutoFrames,D0
+	BSR	.hex
+	LEA	AutoPicS,A2
+	MOVEQ	#5-1,D3
+.l:	ADDQ.L	#1,A1
+	MOVE.L	(A2)+,D0
+	BSR	.hex
+	DBF	D3,.l
+	LEA	AutoPicT,A0
+	BSR	AutoPuts
+.x:	MOVEM.L	(SP)+,D0-D7/A0-A6
+	RTS
+.add:	MOVE.L	(A1),D1
+	LSR.L	#2,D2
+.a:	ROL.L	#1,D1
+	ADD.L	(A0)+,D1
+	SUBQ.L	#1,D2
+	BNE.S	.a
+	MOVE.L	D1,(A1)
+	RTS
+.one:	MOVE.L	(A1),D1
+	ROL.L	#1,D1
+	ADD.L	D0,D1
+	MOVE.L	D1,(A1)
+	RTS
+.hex:	MOVEQ	#8-1,D1
+.h:	ROL.L	#4,D0
+	MOVE.W	D0,D2
+	AND.W	#$F,D2
+	MOVE.B	.dig(PC,D2.W),(A1)+
+	DBF	D1,.h
+	RTS
+.dig:	DC.B	"0123456789ABCDEF"
+AutoPicT:	DC.B	"@R PIC 00000000 00000000 00000000 00000000 00000000 00000000",10,0
+	CNOP	0,4
+AutoPicS:	DS.L	5
+AutoPicD:	DS.L	5
+AutoPicN:	DC.W	50
+	CNOP	0,4
+	ENDC
+
 	IFD	AUTOSPEED
 ; Speed runs: "@R SPD <emulated frames> <CIA-A TOD>" at each stop, all in hex. CIA-A's TOD
 ; counts the Amiga's vertical syncs, real time in a real-time WinUAE config: the emulated
@@ -529,6 +738,12 @@ AutoVbls:	DC.L	0
 ; 50 frames a second, as the Amiga screen). No pause between stops; the last one grabs.
 AutoSpdLine:
 	MOVEM.L	D0-D2/A0-A1,-(SP)
+	IFD	AUTOSGMSYNC
+	MOVE.L	AmgSgmInts,D0		; instead: the SGM stream's interrupts and those with voices 2
+	LEA	AutoSpdText+7,A1	; and 3 apart; blocks repeated and frames not written
+	BSR.S	.hex
+	MOVE.L	AmgSgmUnder,D0
+	ELSE
 	LEA	AutoSpdText+7,A1
 	BSR.S	.hex
 	MOVEQ	#0,D0
@@ -537,6 +752,7 @@ AutoSpdLine:
 	MOVE.B	$BFE901,D0
 	LSL.L	#8,D0
 	MOVE.B	$BFE801,D0
+	ENDC
 	LEA	AutoSpdText+16,A1
 	BSR.S	.hex
 	LEA	AutoSpdText,A0
@@ -900,6 +1116,19 @@ AutoAct:
 	JSR	AmghReport
 .x:	MOVEM.L	(SP)+,D0-D7/A0-A6
 	RTS
+	IFD	AUTOLOADST
+; test: Load State (RAM:AmgSp.fzn) before any Power ON, then Continue
+AutoColdLoad:
+	MOVEM.L	D0-D7/A0-A6,-(SP)
+	MOVEQ	#"Y",D2
+	BSR	AutoAct
+	TST.B	AutoFailed
+	BNE.S	.x
+	MOVEQ	#"C",D2
+	BSR	AutoAct
+.x:	MOVEM.L	(SP)+,D0-D7/A0-A6
+	RTS
+	ENDC
 	IFD	AMG_VLCYCLE
 AutoActTx:	DC.B	"@H !- F-- W---- K--",10,0
 	CNOP	0,4
@@ -1294,6 +1523,9 @@ AutoStops:	DC.L	4800,5160,5220,5280,5340,5400,0
 	IFD	AUTOSPEED
 AutoStops:	DC.L	1500,2250,3000,0
 	ELSE
+	IFD	AUTOPICSUM
+AutoStops:	DC.L	AUTOPICSUM,0
+	ELSE
 	IFD	AUTOCOL
 ; 3.0, the ColecoVision: tools/cvbase.py's Mesen frames, the keypad plan in AmgColeco.asm
 	IFD	AUTOCOLSEQ
@@ -1365,6 +1597,7 @@ AutoStops:	DC.L	300,600,1200,1800,0
 	ENDC
 	ENDC				; (AUTOWOLFQ)
 	ENDC				; (AUTOCOL)
+	ENDC
 	ENDC
 	ENDC
 	ENDC

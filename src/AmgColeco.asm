@@ -413,7 +413,13 @@ AmgColDetect:
 ; start, AGA: AhiRunOpen's). D7 = 0 Power ON, -1 Continue. Keeps every register.
 AmgColPick:
 	MOVEM.L	D0-D1/A0,-(SP)
+	IFD	AMG_FZNCON
+	JSR	AmgFznPick		; 3.1: that MOVE, and a loaded state's console (AmgFznCon.asm)
+	NOP
+	NOP
+	ELSE
 	MOVE.B	DirPrefs+$16,AmgColRow	; the row, back after the play (AmgColDone)
+	ENDC
 	TST.L	D7
 	BNE.S	.cont
 	CMP.B	#2,DirPrefs+$16
@@ -519,8 +525,16 @@ AmgColFznLoad:
 	MOVE.B	(A0)+,AmgColMode
 	MOVE.B	(A0)+,AmgColNmiLv
 	MOVEM.L	(SP)+,D0/A0/A2
+	IFD	AMG_FZNCON
+	NOP				; 3.1: always, AmgFznChk has seen to the console
+	NOP
+	NOP
+	NOP
+	ELSE
 	TST.B	AmgColOn		; Juan's Regs chunk (before this one) set the System row to
-	BEQ.S	.x			; Master System (Consola 0): back to ColecoVision, so a later
+	BEQ.S	.x
+	ENDC
+					; Master System (Consola 0): back to ColecoVision, so a later
 	MOVEM.L	D0-D2/A0-A3/A6,-(SP)	; Power ON is still this console
 	LEA	MainMenuPunts,A0
 	MOVE.W	#GD_EmuType,D2
@@ -1497,6 +1511,7 @@ AmgColAuto:
 	LEA	Regs,A0
 	OR.B	#$3F,KeyX(A0)
 	AND.B	D4,KeyX(A0)
+	OR.B	#$3F,JoyX(A0)		; let go now too, not at the next interrupt: runs repeat
 	AND.B	D4,JoyX(A0)
 	MOVEM.L	(SP)+,D0-D4/A0-A1
 	RTS
@@ -1618,7 +1633,12 @@ AmgColLDAI:
 	Otra	9
 AmgColLDAR:
 	MOVE.B	D3,D1
+	IFD	AUTOPICSUM
+	MOVE.B	1(A3),D7		; tests: the same in every run
+	NOP
+	ELSE
 	MOVE.B	$DFF007,D7
+	ENDC
 	AND.B	#$7F,D7
 	OR.B	R(A3),D7
 	MOVE.W	CCR,D3
@@ -1733,10 +1753,21 @@ AmgColTmsGfx:
 	ENDC
 	CMP.B	#1,D7
 	BNE.S	.g
+	IFD	AMG_CVFAST
+	JMP	AmgCfText		; 3.1: the same, and noted (AmgCvFast.asm)
+	ELSE
 	JMP	AmgTmsText
+	ENDC
 .g:
 	IFD	AMG_CVDIRTY
+	IFD	AMG_CVFAST
+	JMP	AmgCvF			; 3.1: only what changed (AmgCvFast.asm; the same 10 bytes)
+	NOP
+	NOP
+AmgCvFB:
+	ELSE
 	MOVE.B	AmgTmsFull,AmgCvFull	; all drawn: all of VRAM into the copy afterwards
+	ENDC
 	CMP.B	#3,D7
 	BCC.S	.g1m
 	BSR	AmgCvG2
@@ -3665,6 +3696,13 @@ AmgMrBit	MACRO			; \1 SET / RES, \2 the bit
 AmgMrP	MACRO
 	DC.L	\1,AmgMr_\1
 	ENDM
+AmgMrPf	MACRO
+	IFD	AMG_CVMRF2
+	DC.L	\1,AmgMf_\1		; 3.1: the whole instruction (AmgCvFold.asm)
+	ELSE
+	DC.L	\1,AmgMr_\1
+	ENDC
+	ENDM
 AmgMrPr	MACRO
 	AmgMrP	\1HL
 	AmgMrP	\1IX
@@ -3711,7 +3749,7 @@ AmgMrList:
 	AmgMrP	PUSHHL
 	AmgMrP	PUSHIX
 	AmgMrP	PUSHIY
-	AmgMrP	PUSHAF
+	AmgMrPf	PUSHAF
 	AmgMrP	CALL
 	AmgMrP	CALLNZ
 	AmgMrP	CALLZ
@@ -3721,17 +3759,17 @@ AmgMrList:
 	AmgMrP	CALLM
 	AmgMrP	CALLPO
 	AmgMrP	CALLPE
-	AmgMrP	RST0
-	AmgMrP	RST8
-	AmgMrP	RST10
-	AmgMrP	RST18
-	AmgMrP	RST20
-	AmgMrP	RST28
-	AmgMrP	RST30
-	AmgMrP	RST38
-	AmgMrP	EXSPHL
-	AmgMrP	EXSPMIX
-	AmgMrP	EXSPMIY
+	AmgMrPf	RST0
+	AmgMrPf	RST8
+	AmgMrPf	RST10
+	AmgMrPf	RST18
+	AmgMrPf	RST20
+	AmgMrPf	RST28
+	AmgMrPf	RST30
+	AmgMrPf	RST38
+	AmgMrPf	EXSPHL
+	AmgMrPf	EXSPMIX
+	AmgMrPf	EXSPMIY
 	AmgMrP	INCHLM
 	AmgMrP	DECHLM
 	AmgMrP	INCIXM
@@ -3903,4 +3941,28 @@ AmgMrNmi:
 
 	IFD	AMG_CVST5
 	INCLUDE	"AmgSt5.asm"		; the fifth-sprite flag line by line (last hunks)
+	ENDC
+
+	IFD	AMG_FZNCON
+	INCLUDE	"AmgFznCon.asm"	; 3.1: Load State and the console (last hunks)
+	ENDC
+
+	IFD	AMG_IDLE
+	INCLUDE	"AmgIdle.asm"	; 3.1: a game's waiting loops (last hunks)
+	ENDC
+
+	IFD	AMG_AYFAST
+	INCLUDE	"AmgAyFast.asm"	; 3.1: the AY's samples in runs (last hunks)
+	ENDC
+
+	IFD	AMG_CVFAST
+	INCLUDE	"AmgCvFast.asm"	; 3.1: the TMS picture from what changed (last hunks)
+	ENDC
+
+	IFD	AMG_CVMRF2
+	INCLUDE	"AmgCvFold.asm"	; 3.1: RST and PUSH AF whole in the RAM mirror's hooks (last hunks)
+	ENDC
+
+	IFD	AMG_CVSPR
+	INCLUDE	"AmgCvSpr.asm"		; 3.1: the TMS sprites with less work (last hunks)
 	ENDC
