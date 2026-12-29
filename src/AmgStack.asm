@@ -211,10 +211,15 @@ AmgSrPUSHIY:	AmgSrPush	A1,15
 
 ; EX (SP),HL / IX / IY: the register from the stack, its old value lost in ROM (Juan's cycles)
 AmgSrEXSPHL:
+	IFD	AMG_ZTIME
+	JMP	AmgZtSrEXSPHL		; (AmgZtime.asm; the same 20 bytes)
+	DCB.B	20-6,0
+	ELSE
 	MOVE.W	(A6),D1
 	ROR.W	#8,D1
 	EXG.L	D4,D1
 	Otra	4
+	ENDC
 AmgSrEXSPIX:
 	MOVE.W	(A6),D1
 	ROR.W	#8,D1

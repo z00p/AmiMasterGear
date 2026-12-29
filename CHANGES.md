@@ -1,9 +1,51 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 3.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 3.2 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 3.2 (29 December 2026)
+
+`sh build.sh rel32` builds the two 3.2 programs (`build/rel32/AGA` and `RTG`): 3.1's switches,
+`AMG_ZTIME` and the 3.2 texts (`AMG_V32`). `sh build.sh rel31` still builds 3.1's programs byte for
+byte.
+
+### Timing
+`AMG_ZTIME`, `src/AmgZtime.asm` and `src/AmgZtMac.asm`. All three consoles, both programs. These Z80
+instructions took too little time up to 3.1. Now they take as long as on the console:
+
+```
+                              up to 3.1         3.2
+LDIR, LDDR                    1 a byte          21 a byte
+CPIR, CPDR                    16 in all         21 a byte
+INIR, INDR, OTIR, OTDR        16 a byte         21 a byte
+EX (SP),HL                    4                 19
+RRD, RLD                      12                18
+taking an interrupt           7                 13
+```
+
+(In Z80 cycles. A repeat's last byte takes 16.)
+
+- A long copy or search now goes on across the picture's lines, and an interrupt can come in the
+  middle of it, as on the real Z80. Up to 3.1 it was all done at once.
+- Games keep in step with a real console much better. How often the whole video memory is the same
+  as in the Mesen emulator, in the same frame:
+
+```
+                                                      3.1    3.2
+115 Master System and Game Gear games, no buttons     61%    85%
+29 of them, with buttons pressed                      56%    80%
+56 ColecoVision games                                 56%    57%
+```
+
+- The speed is the same as 3.1's on a 68030/50 (seven games, AGA program, in WinUAE).
+
+### Checked
+- The repeats against a model of the Z80: 6336 of them with random values, in both programs, with the
+  registers, flags and cycles checked at the end of every line.
+- In WinUAE: the menu and Sonic (AGA and RTG), Donkey Kong (AGA), GG Aleste 3 and Smurf Rescue (RTG).
+- Not on a real 68030, 68040 or 68060.
 
 ## 3.1 (25 December 2026)
 

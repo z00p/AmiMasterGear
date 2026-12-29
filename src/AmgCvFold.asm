@@ -102,12 +102,16 @@ AmgMf_\1:
 	MOVE.W	D1,$1400(A4)
 	MOVE.W	D1,$1800(A4)
 	MOVE.W	D1,$1C00(A4)
-	IFGT	\3-4
+	IFGT	\3-19
 	MOVEQ	#0,D1			; (IX, IY: his too)
 	ENDC
 	Otra	\3
 AmgMo_\1:	JMP	AmgMr_\1
 	ENDM
+	IFD	AMG_ZTIME
+	AmgMfEX	EXSPHL,D4,19		; (AmgZtime.asm)
+	ELSE
 	AmgMfEX	EXSPHL,D4,4
+	ENDC
 	AmgMfEX	EXSPMIX,A0,23
 	AmgMfEX	EXSPMIY,A1,23

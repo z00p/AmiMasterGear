@@ -10,6 +10,8 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel32                    the 3.2 programs: build/rel32/AGA and RTG (rel31's + the Z80's own cycles,
+#                                        AMG_ZTIME; 3.2 texts: AMG_V32)
 #   sh build.sh rel31                    the 3.1 programs: build/rel31/AGA and RTG (rel30's + the 3.1 speed switches
 #                                        and Load State's checks; 3.1 texts: AMG_V31)
 #   sh build.sh rel30                    the 3.0 programs: build/rel30/AGA and RTG (rel25's + the ColecoVision
@@ -340,6 +342,33 @@ if [ "$1" = rel31 ]; then
   for s in $AGA21 V21 $REL22 $AGA23 V31; do agadefs="$agadefs -DAMG_$s=1"; done
   OUT=build/rel31/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel31/RTG RELVER=V31 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# rel32 builds the two 3.2 programs into build/rel32: rel31's switches + AMG_ZTIME, with the 3.2 texts
+# (AMG_V32). The tested builds 298 (AGA) and 299 (RTG) differ from these in the version texts only.
+if [ "$1" = rel32 ]; then
+  reldefs=""
+  for s in $REL30 $SW31 WIDESPEED SGMBOTH ZTIME; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V32; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel32/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel32/RTG RELVER=V32 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# zt32 builds two test programs into build/zt32: rel31 + the Z80 cycles v0.8 had wrong (AMG_ZTIME,
+# src/AmgZtime.asm). Still the 3.1 texts; VASMDEFS=-D... for a test build's. With BUILDNAME ("Z80
+# Timing"): test builds for the owner, with the name, a build number and the date in the titles (AMG_VER 3.2).
+SW32=${SW32-ZTIME}
+if [ "$1" = zt32 ]; then
+  reldefs=""
+  for s in $REL30 $SW31 WIDESPEED SGMBOTH $SW32; do reldefs="$reldefs -DAMG_$s=1"; done
+  bn=$BUILDNAME; nf="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/build/buildno"
+  up() { [ -n "$bn" ] && echo $(($(cat "$nf") + 1)) > "$nf"; }
+  [ -n "$bn" ] && reldefs="$reldefs -DAMG_BUILDINFO=1" && export AMG_VER=${AMG_VER:-3.2}
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 V31; do agadefs="$agadefs -DAMG_$s=1"; done
+  up; OUT=build/zt32/AGA BUILDNAME="${bn:+$bn AGA}" VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  up; OUT=build/zt32/RTG BUILDNAME="${bn:+$bn RTG}" RELVER=V31 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts

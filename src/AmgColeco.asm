@@ -3371,6 +3371,12 @@ AmgMr_\1:
 AmgMrLR	MACRO				; \1 LDIR / LDDR, \2 0 up, 1 down
 	CNOP	0,4
 AmgMr_\1:
+	IFD	AMG_ZTIME
+	AmgZtLd				; this line's rounds (AmgZtime.asm)
+	MOVEM.L	D2/A0-A1,AmgMrSv
+	MOVEQ	#0,D2
+	MOVE.W	D5,D2
+	ELSE
 	MOVE.W	D5,D1
 	AND.W	#$0FFF,D1
 	SUB.W	D1,(A3)
@@ -3378,6 +3384,7 @@ AmgMr_\1:
 	MOVEQ	#0,D2
 	MOVE.W	D5,D2
 	SUBQ.W	#1,D2
+	ENDC
 	ADDQ.L	#1,D2			; n: 1-65536 (BC 0 = 65536)
 	MOVE.L	D2,AmgMrLn
 .c\1:	MOVEQ	#0,D1			; the source
@@ -3476,8 +3483,16 @@ AmgMr_\1:
 	MOVEQ	#0,D5
 	MOVEQ	#0,D1
 	MOVEM.L	AmgMrSv,D2/A0-A1
+	IFD	AMG_ZTIME
+	MOVE.W	AmgZtBC,D5
+	BEQ.S	\@z
+	JMP	AmgZtRep		; more to do
+\@z:	AND.B	#$FD,D3			; V off
+	Otra	16
+	ELSE
 	AND.B	#$FD,D3			; V off
 	Otra	5
+	ENDC
 ; k (D2) bytes from A0 to A1, Juan's loop (A7's slot: this BSR's return). Keeps D2 (also in
 ; AmgMrLk).
 AmgMrCp\1:	MOVE.L	D2,AmgMrLk
@@ -3514,10 +3529,12 @@ AmgMr_\1:
 AmgMrIR	MACRO
 	CNOP	0,4
 AmgMr_\1:
+	IFND	AMG_ZTIME
 	MOVE.W	D5,D1
 	LSR.W	#8,D1
 	LSL.W	#4,D1
 	SUB.W	D1,(A3)
+	ENDC
 	MOVE.B	D5,D2
 .b\@:	LEA	Ins-$400,A4
 	JSR	([A4,D2.W*4])
@@ -3525,6 +3542,9 @@ AmgMr_\1:
 	MOVE.W	D4,D1
 	JSR	AmgMrWo
 	\2.W	#1,D4
+	IFD	AMG_ZTIME
+	AmgZtIo	.b\@			; (AmgZtime.asm)
+	ELSE
 	MOVE.B	D5,D2
 	SUB.W	D2,D5
 	BEQ.S	.f\@
@@ -3533,6 +3553,7 @@ AmgMr_\1:
 .f\@:	MOVE.B	D2,D5
 	OR.B	#$04,D3			; Z on
 	Otra	5
+	ENDC
 	ENDM
 
 	AmgMrS	LDHLB,D4,D5,H

@@ -90,6 +90,9 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V32
+	DC.B	"$VER: AmiMasterGear 3.2 (29.12.2026)",0,0
+	ELSE
 	IFD	AMG_V31
 	DC.B	"$VER: AmiMasterGear 3.1 (25.12.2026)",0,0
 	ELSE
@@ -124,6 +127,7 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -3195,12 +3199,18 @@ EXX:	MOVE.W	PEXX(A3),D1
 	MOVE.W	D6,PEXX+4(A3)
 	MOVE.W	D1,D6
 	Otra	4
-EXSPHL:	MOVE.W	(A6),D1
+EXSPHL:
+	IFD	AMG_ZTIME
+	JMP	AmgZtEXSPHL		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_EXSPHL-6,0
+	ELSE
+	MOVE.W	(A6),D1
 	ROR.W	#8,D1
 	EXG.L	D4,D1
 	ROR.W	#8,D1
 	MOVE.W	D1,(A6)
 	Otra	4
+	ENDC
 EXDEHL:	EXG.L	D6,D4
 	Otra	4
 EXSPMIX:MOVE.W	(A6),D1
@@ -4011,7 +4021,11 @@ IRRD:
 	OR.B	D1,D7
 	MOVE.W	CCR,D3
 	BFINS	D2,D3{31:1}
+	IFD	AMG_ZTIME
+	Otra	18
+	ELSE
 	Otra	12
+	ENDC
 
 IRLD:
 	CogePagE D4,A4
@@ -4027,7 +4041,11 @@ IRLD:
 	OR.B	D1,D7
 	MOVE.W	CCR,D3
 	BFINS	D2,D3{31:1}
+	IFD	AMG_ZTIME
+	Otra	18
+	ELSE
 	Otra	12
+	ENDC
 
 
 INI:
@@ -4087,6 +4105,10 @@ OUTDfZ:
 	Otra	16
 
 INIR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtINIR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_INIR-6,0
+	ELSE
 	MOVE.W	D5,D1
 	LSR.W	#8,D1
 	LSL.W	#4,D1
@@ -4107,8 +4129,13 @@ INIRB:
 INIRF:	MOVE.B	D2,D5
 	OR.B	#$04,D3		; Flag Z a 'ON'
 	Otra	5
+	ENDC
 
 INDR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtINDR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_INDR-6,0
+	ELSE
 	MOVE.W	D5,D1
 	LSR.W	#8,D1
 	LSL.W	#4,D1
@@ -4129,9 +4156,14 @@ INDRB:
 INDRF:	MOVE.B	D2,D5
 	OR.B	#$04,D3		; Flag Z a 'ON'
 	Otra	5
+	ENDC
 
 
 OTIR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtOTIR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_OTIR-6,0
+	ELSE
 	MOVE.W	D5,D1
 	LSR.W	#8,D1
 	LSL.W	#4,D1
@@ -4150,8 +4182,13 @@ OTIRCon:
 	OR.B	#$04,D3		; Flag Z a 'ON'
 	MOVE.B	D2,D5
 	Otra	5
+	ENDC
 
 OTDR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtOTDR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_OTDR-6,0
+	ELSE
 	MOVE.W	D5,D1
 	LSR.W	#8,D1
 	LSL.W	#4,D1
@@ -4170,6 +4207,7 @@ OTDRCon:
 	OR.B	#$04,D3		; Flag Z a 'ON'
 	MOVE.B	D2,D5
 	Otra	5
+	ENDC
 
 
 LDI:
@@ -4194,6 +4232,10 @@ LDD:
 
 
 LDIR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtLDIR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_LDIR-6,0
+	ELSE
 	MOVE.W	D5,D1
 ;	LSL.W	#4,D1
 	AND.W	#$0FFF,D1
@@ -4221,9 +4263,14 @@ LDIRD0:	ADDI.W	#$100,D4
 	CogePag	D4,A0
 	BRA.S	LDIRC0
 	CNOP	0,4
+	ENDC
 
 
 LDDR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtLDDR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_LDDR-6,0
+	ELSE
 	MOVE.W	D5,D1
 ;	LSL.W	#4,D1
 	AND.W	#$0FFF,D1
@@ -4255,10 +4302,15 @@ LDDRD0:	SUBI.W	#$100,D4
 	ADDQ.W	#1,A0
 	BRA.S	LDDRC0
 	CNOP	0,4
+	ENDC
 
 
 
 CPIR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtCPIR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_CPIR-6,0
+	ELSE
 	SUBQ.W	#1,D5
 CPIRB:
 	CogePag	D4,A4
@@ -4272,6 +4324,7 @@ CPIRB:
 CPIR0:	OR.B	#$06,D3
 	ADDQ.W	#1,D4
 	Otra	16
+	ENDC
 
 CPI:
 	CogePag	D4,A4
@@ -4287,6 +4340,10 @@ CPI0:	OR.B	#$04,D3
 	OtraV	16
 
 CPDR:
+	IFD	AMG_ZTIME
+	JMP	AmgZtCPDR		; (AmgZtime.asm; v0.8's size)
+	DCB.B	AMGZ_CPDR-6,0
+	ELSE
 	SUBQ.W	#1,D5
 CPDRB:
 	CogePag	D4,A4
@@ -4300,6 +4357,7 @@ CPDRB:
 CPDR0:	OR.B	#$06,D3
 	SUBQ.W	#1,D4
 	Otra	16
+	ENDC
 
 ICPD:
 	CogePag	D4,A4
@@ -5565,7 +5623,11 @@ InterRun:
 	SEQ	PetIntMG(A3)		; Petición de una Interrupción V.
 	BEQ.S	NoInterX
 ;	----------------
+	IFD	AMG_ZTIME
+	SUB.W	#13,(A3)		; IM 1: the console's 13 (IM 2, 19, and Pause, 11, too: rare)
+	ELSE
 	SUB.W	#7,(A3)			; * Resta Cycles *
+	ENDC
 ;	----------------
 	MOVE.B	IFF(A3),IFF0(A3)
 	SF	IFF(A3)			; ( DI ) Interrupciones OFF.
@@ -9181,6 +9243,12 @@ AmgRamLabel:	DC.B	"RAM as Binary",0	; hunk, so nothing else moves (GadToolsBox's
 	IFD	AMG_SOUNDMENU
 	INCLUDE	"AmgSndMenu.asm"	; the Sound menu: Sound Output Paula / AHI, AHI Mode (last hunks)
 	ENDC
+	IFD	AMG_ZTIME
+	INCLUDE	"AmgZtMac.asm"	; after 3.1: the repeats' macros (AmgColeco.asm uses them too)
+	ENDC
 	IFD	AMG_COLECO
 	INCLUDE	"AmgColeco.asm"		; 3.0: the ColecoVision (last hunks, so nothing else moves)
+	ENDC
+	IFD	AMG_ZTIME
+	INCLUDE	"AmgZtime.asm"	; after 3.1: the Z80 cycles v0.8 had wrong (the last hunk, so nothing else moves)
 	ENDC
