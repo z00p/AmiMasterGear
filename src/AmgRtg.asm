@@ -809,7 +809,12 @@ AmgRtgFrame0:
 .sms:	MOVE.W	D1,AmgRtgNext
 	MOVE.W	D0,AmgRtgLast
 	IFD	AMG_RTGHSL
-.v:	JSR	AmgRtgHFr		; 2.2: and no register 8 line kept yet (AmgRtgHsl.asm)
+.v:
+	IFD	AMG_OUTEND
+	JSR	AmgOeFr		; after 3.2: a write at the line's very end (AmgOutEnd.asm)
+	ELSE
+	JSR	AmgRtgHFr		; 2.2: and no register 8 line kept yet (AmgRtgHsl.asm)
+	ENDC
 	NOP				; (the MOVE.B's size)
 	NOP
 	ELSE
@@ -1004,7 +1009,11 @@ AmgRtgBg:
 	LEA	AmgRtgIdx,A1
 	LEA	AmgRtgDec,A4
 	IFD	AMG_RTGHSL
+	IFD	AMG_OUTEND
+	JSR	AmgOeGet		; after 3.2: a write at the line's very end (AmgOutEnd.asm)
+	ELSE
 	JSR	AmgRtgHGet		; 2.2: horizontal scroll, as at the line's start (AmgRtgHsl.asm)
+	ENDC
 	ELSE
 	MOVEQ	#0,D6			; horizontal scroll
 	MOVE.B	8(A6),D6

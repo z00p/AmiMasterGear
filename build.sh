@@ -10,6 +10,9 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel33                    the 3.3 programs: build/rel33/AGA and RTG (rel32's + ports read and
+#                                        written at the console's cycle, a bank switch's own cycles, and on AGA
+#                                        the 60 Hz picture in the middle; 3.3 texts: AMG_V33)
 #   sh build.sh rel32                    the 3.2 programs: build/rel32/AGA and RTG (rel31's + the Z80's own cycles,
 #                                        AMG_ZTIME; 3.2 texts: AMG_V32)
 #   sh build.sh rel31                    the 3.1 programs: build/rel31/AGA and RTG (rel30's + the 3.1 speed switches
@@ -369,6 +372,17 @@ if [ "$1" = zt32 ]; then
   for s in $AGA21 V21 $REL22 $AGA23 V31; do agadefs="$agadefs -DAMG_$s=1"; done
   up; OUT=build/zt32/AGA BUILDNAME="${bn:+$bn AGA}" VASMDEFS="$agadefs" sh "$0" rel || exit 1
   up; OUT=build/zt32/RTG BUILDNAME="${bn:+$bn RTG}" RELVER=V31 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# rel33 builds the two 3.3 programs into build/rel33: rel32's switches + AMG_IOEND, AMG_MAPCYC and AMG_OUTEND,
+# AGA also AMG_VPOS and AMG_MENUPOS, with the 3.3 texts (AMG_V33). The tested builds differ from these in the version texts only.
+if [ "$1" = rel33 ]; then
+  reldefs=""
+  for s in $REL30 $SW31 WIDESPEED SGMBOTH ZTIME IOEND MAPCYC OUTEND; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 VPOS MENUPOS V33; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel33/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel33/RTG RELVER=V33 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts

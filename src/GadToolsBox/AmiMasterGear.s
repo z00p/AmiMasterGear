@@ -3059,9 +3059,17 @@ SetupScreen
     movem.l d1-d3/a0-a2/a6,-(sp)
     move.l  _IntuitionBase,a6
     suba.l  a0,a0
+	IFD	AMG_MENUPOS
+	jsr	AmgMpTags		; the same with room round it (AmgMenuPos.asm)
+	ELSE
     lea.l   ScreenTags,a1
+	ENDC
     jsr     OpenScreenTagList(a6)
+	IFD	AMG_MENUPOS
+	jsr	AmgMpOpen		; Scr set, the screen to its place
+	ELSE
     move.l  d0,Scr
+	ENDC
     tst.l   d0
     beq     SError
     move.l  Scr,a0

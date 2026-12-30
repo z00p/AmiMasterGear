@@ -1,9 +1,62 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 3.2 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 3.3 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 3.3 (30 December 2026)
+
+`sh build.sh rel33` builds the two 3.3 programs (`build/rel33/AGA` and `RTG`): 3.2's switches, the
+ones below and the 3.3 texts (`AMG_V33`). `sh build.sh rel32` still builds 3.2's programs byte for
+byte.
+
+### Timing
+- Games read the video chip's line counter and status at the moment they do on the console, at the
+  end of the instruction. Up to 3.2 it was at the start, 11 or 12 Z80 cycles early (`AMG_IOEND`,
+  `src/AmgIoEnd.asm`).
+- A processor waiting for an interrupt (`HALT`) wakes up in steps of 4 cycles, as the real one does.
+- Switching a cartridge's memory bank takes as long as it does on the console: 7 to 20 cycles. Up to
+  3.2 it always took 4 (`AMG_MAPCYC`, `src/AmgMapCyc.asm`).
+- A sideways scroll set just as a line starts now shows from the right line. Up to 3.2 it could show
+  a line early: on Gunstar Heroes' stage select (Game Gear) the last line of the middle room flickered
+  (`AMG_OUTEND`, `src/AmgOutEnd.asm`).
+
+How often the whole video memory is the same as in the Mesen emulator, in the same frame:
+
+```
+                                                      3.2    3.3
+115 Master System and Game Gear games, no buttons     89%    91%
+29 of them, with buttons pressed                      85%    89%
+56 ColecoVision games                                 57%    57%
+```
+
+The 3.2 column is higher than in 3.2's own notes. The comparison started the two emulators at
+different points of the first line, and that has been put right.
+
+3.2's notes said that the video chip's interrupt came about 14 cycles too early. That was wrong: the
+interrupt was in the right place, and the difference came from the first and third points above.
+
+### Picture and menu (AGA, `AMG_VPOS`, `AMG_MENUPOS`)
+- At 60 Hz the picture is in the middle of the screen. It was 14 lines too low. 50 Hz and the
+  224-line games are where they were.
+- The strip above the picture, where Show fps. puts its numbers, is blank like the rest of a black
+  border. It was a different kind of black, which some displays show as a dark grey band.
+- The menu is in the middle of the screen, at 50 and at 60 Hz (`src/AmgMenuPos.asm`). It was a little
+  too far right, too high at 50 Hz, and too low after a 60 Hz game. With an AGA Workbench it stays at
+  the top at 50 Hz, as the Workbench would show above it. The menu's screen can no longer be dragged
+  down by its title bar.
+
+### Speed
+On a 68030/50 (AGA program, in WinUAE) Sonic and GG Aleste run as fast as in 3.2, Out Run 1 to 2%
+slower and one of the ColecoVision games tried 2 to 3% slower.
+
+### Checked
+- On an A1200 with a PiStorm, with the test builds the release was made from. RTG: Power Strike II,
+  Astro Force, Out Run and Gunstar Heroes. AGA: Sonic, R-Type, R-Type SGM (ColecoVision) and GG Shinobi II.
+- On a PC, against Mesen: the games in the table, and small test cartridges that read the status and
+  set the scroll one cycle later each time.
+- Not on a real 68030, 68040 or 68060.
 
 ## 3.2 (29 December 2026)
 

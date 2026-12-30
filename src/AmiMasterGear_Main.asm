@@ -90,6 +90,9 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V33
+	DC.B	"$VER: AmiMasterGear 3.3 (30.12.2026)",0,0
+	ELSE
 	IFD	AMG_V32
 	DC.B	"$VER: AmiMasterGear 3.2 (29.12.2026)",0,0
 	ELSE
@@ -127,6 +130,7 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -234,16 +238,24 @@ NoShowfps
 ; ---------------------------------------<=
 
 ; ---------------------------------------=> Pone Real Time Scroll ON/OFF
+	IFD	AMG_OUTEND
+	MOVE.L	#AmgOeR8,VDPRuts+($8*4)	; after 3.2: its line as at the OUT's end (AmgOutEnd.asm)
+	ELSE
 	IFD	AMG_RTGHL
 	MOVE.L	#AmgRtgR8,VDPRuts+($8*4)	; 2.2: register 8 kept per line, then VDP8 (AmgRtgHsl.asm)
 	ELSE
 	MOVE.L	#VDP8,VDPRuts+($8*4)
 	ENDC
+	ENDC
 	MOVE.L	#VDP9,VDPRuts+($9*4)
 	TST.B	DirPrefs+$1E
 	BNE.S	SiRealScoll
 	IFD	AMG_RTGHL
+	IFD	AMG_OUTEND
+	MOVE.L	#AmgOeR8x,VDPRuts+($8*4)
+	ELSE
 	MOVE.L	#AmgRtgR8x,VDPRuts+($8*4)	; 2.2: the same, then VDPx's work
+	ENDC
 	ELSE
 	MOVE.L	#VDPx,VDPRuts+($8*4)
 	ENDC
@@ -1866,7 +1878,11 @@ MLDRR:	MACRO
 	MOVE.W	\1,D1
 	ROR.W	#8,D1
 	MOVE.W	D1,(A4)
+	IFD	AMG_MAPCYC
+	JMP	AmgMapW\4		; after 3.2: with its own cycles (AmgMapCyc.asm)
+	ELSE
 	JMP	Mapper2
+	ENDC
 	CNOP	0,4
 \@M:	CheckW	D1
 	ROR.W	#8,D1
@@ -1902,7 +1918,11 @@ MLDRR:	MACRO
 	SUBQ.W	#4,\1
 	Otra	\4
 \@LD10F:SUBQ.W	#4,\1
+	IFD	AMG_MAPCYC
+	JMP	AmgMap\4		; after 3.2: with its own cycles (AmgMapCyc.asm)
+	ELSE
 	JMP	Mapper
+	ENDC
 	CNOP	0,4
 	ENDC
 
@@ -1917,7 +1937,11 @@ MLDRR:	MACRO
 	SUBQ.W	#4,\1
 	Otra	\4
 \@LD11F:SUBQ.W	#4,\1
+	IFD	AMG_MAPCYC
+	JMP	AmgMap\4		; after 3.2: with its own cycles (AmgMapCyc.asm)
+	ELSE
 	JMP	Mapper
+	ENDC
 	CNOP	0,4
 	ENDC
 
@@ -2777,9 +2801,15 @@ LDHLL:	MLDRR	D4,D4,10F,7
 
 
 HALT:
+	IFD	AMG_IOEND
+	ST	HaltDat(A3)		; after 3.2 (AmgIoEnd.asm; the same 12 bytes): 4 cycles at a time to
+	OR.W	#$FFFC,(A3)		; the line's end, so 1 to 4 over it: the count's low 2 bits less 4
+	JMP	(MiraInter-Regs.W,A3)
+	ELSE
 	ST	HaltDat(A3)
 	CLR.W	(A3)			; * Resta Cycles *
 	JMP	MiraInter
+	ENDC
 	CNOP	0,4
 
 
@@ -2806,7 +2836,11 @@ LDHLMN:	CogePagE D4,A4
 	SUBQ.W	#4,D4
 	Otra	10
 LDHLMNF:SUBQ.W	#4,D4
+	IFD	AMG_MAPCYC
+	JMP	AmgMap10		; after 3.2: with its own cycles (AmgMapCyc.asm)
+	ELSE
 	JMP	Mapper
+	ENDC
 LDHLMN0:CheckB	(A4)
 	ADDQ.W	#4,D4
 	BCS.S	LDHLMNF
@@ -2947,7 +2981,11 @@ LDMAF:
 	SUBQ.W	#4,D1
 	CogePagE D1,A4
 	MOVE.B	D7,(A4)
+	IFD	AMG_MAPCYC
+	JMP	AmgMap13		; after 3.2: with its own cycles (AmgMapCyc.asm)
+	ELSE
 	JMP	Mapper
+	ENDC
 	CNOP	0,4
 LDMAM:	CheckW	D1
 	ROR.W	#8,D1
@@ -5599,7 +5637,12 @@ MiraInter193:
 ;	----------------
 
 InterVer:
+	IFD	AMG_IOEND
+	JMP	AmgIeVer		; after 3.2 (AmgIoEnd.asm; the same 6 bytes)
+InterVerGo:
+	ELSE
 	BSET	#7,Estado(A3)		; Interrupción Vertical
+	ENDC
 
 	IFD	AMG_FRAME
 	MOVE.W	AmgHPer,D1		; 2.2: a line's Z80 cycles, 228 (or v0.8's 215: a typed V.Lines)
@@ -8097,8 +8140,14 @@ INBEb:
 
 	CNOP	0,8
 INBF:
+	IFD	AMG_IOEND
+	JMP	AmgIeINBF		; after 3.2: at the IN's end (AmgIoEnd.asm; the same 8 bytes)
+	NOP
+INBFGo:
+	ELSE
 	SF	IOBF(A3)
 	MOVE.B	Estado(A3),D1
+	ENDC
 	IFD	AUTODUMP
 	ADDQ.L	#1,AutoStatRd		; test builds: status reads, and those with bit 7
 	TST.B	D1
@@ -8245,6 +8294,15 @@ IN05:
 
 	CNOP	0,4
 IN7E:
+	IFD	AMG_IOEND
+	JMP	AmgIeIN7E		; after 3.2: at the IN's end (AmgIoEnd.asm; the same 18 bytes)
+	NOP
+	NOP
+	NOP
+	NOP
+	NOP
+	NOP
+	ELSE
 	IFD	AMG_FRAME
 	MOVE.W	CurLine(A3),D1		; 2.2: the V counter from the line, by region and height
 	MOVE.B	([AmgVPtr],D1.W),D1
@@ -8252,6 +8310,7 @@ IN7E:
 	ENDC
 	MOVE.B	CurLine+1(A3),D1
 	RTS
+	ENDC
 
 
 	CNOP	0,4
@@ -8965,6 +9024,7 @@ Plano1:	DS.W	2*4
 	DC.W	$3101,$FFFE
 	DC.W	$0102,$0000	; BPLCON1	Bitplane control (scroll value)
 	DC.W	$0104,$007F	; BPLCON2	Bitplane control (video priority control)
+BpCon3Fps:
 	DC.W	$0106,$1040	; BPLCON3	Bitplane control (enhanced features)
 	DC.W	$010C,$0011	; BPLCON4	Bitplane control (bitplane and sprite-masks)
 
@@ -9251,4 +9311,19 @@ AmgRamLabel:	DC.B	"RAM as Binary",0	; hunk, so nothing else moves (GadToolsBox's
 	ENDC
 	IFD	AMG_ZTIME
 	INCLUDE	"AmgZtime.asm"	; after 3.1: the Z80 cycles v0.8 had wrong (the last hunk, so nothing else moves)
+	ENDC
+	IFD	AMG_MAPCYC
+	INCLUDE	"AmgMapCyc.asm"	; after 3.2: the cycles of a write to the mapper (the last hunk)
+	ENDC
+	IFD	AMG_IOEND
+	INCLUDE	"AmgIoEnd.asm"	; after 3.2: ports read at the IN's end, HALT in steps of 4 (the last hunk)
+	ENDC
+	IFD	AMG_OUTEND
+	INCLUDE	"AmgOutEnd.asm"	; after 3.2: the line of a scroll write (the last hunk)
+	ENDC
+	IFD	AMG_VPOS
+	INCLUDE	"AmgVPos.asm"	; after 3.2: the AGA picture's place on 60 Hz, the fps strip blank (the last hunk)
+	ENDC
+	IFD	AMG_MENUPOS
+	INCLUDE	"AmgMenuPos.asm"	; after 3.2: the AGA menu in the middle of the display (the last hunk)
 	ENDC

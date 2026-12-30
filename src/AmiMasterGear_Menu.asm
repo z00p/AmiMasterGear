@@ -492,6 +492,10 @@ BucleMenu:
 	ELSE
 	BSR	PowerON
 	ENDC
+	IFD	AUTOMENU3
+	MOVEQ	#3,D0			; test: the menu after a game (with AUTOHELP)
+	JSR	AutoGrab
+	ENDC
 	IFD	AMG_AHICYC
 .ahicyc:	TST.B	AhiCycMore		; test builds: AmgAhi.asm left for the menu: Continue
 	BEQ.S	.ahicyd
@@ -1142,7 +1146,12 @@ NoReset:
 	TST.B	$0F(A5)			; Frecuencia pantalla.
 	BNE.S	NoEsNTSC
 	MOVE.W	#$20,D1
-NoEsNTSC:MOVE.W	D1,$DFF1DC
+NoEsNTSC:
+	IFD	AMG_MENUPOS
+	JSR	AmgMpGame		; the menu's screen to its place at that rate, then the same (AmgMenuPos.asm)
+	ELSE
+	MOVE.W	D1,$DFF1DC
+	ENDC
 ; -=-=-
 	ST	GoDat
 ; -=-=-
@@ -3065,6 +3074,9 @@ PonPrefs:
 ; -----------------------------------
 
 LoadPrefs:
+	IFD	AUTOMENU50
+	RTS				; test: no prefs file, so that Screen starts as PAL
+	ENDC
 	MOVE.L	#NOMPREFS,D1
 	MOVE.L	#1005,D2
 	BSR	OpenFile
@@ -3175,10 +3187,14 @@ DirPrefs:
 	DC.B	$00		; $0C - Auto-save Battery
 	DC.B	$FF		; $0D - Ask for Save Battery
 	DC.B	$00		; $0E - Disable Cheats
+	IFD	AUTOMENU50
+	DC.B	$00		; test: Screen PAL by default (the menu after a 50 Hz game)
+	ELSE
 	IFD	AMG_NTSC
 	DC.B	$01		; $0F - Screen mode: NTSC (60Hz) by default; most games, and the Game Gear, are 60 Hz
 	ELSE
 	DC.B	$00		; $0F - Screen mode
+	ENDC
 	ENDC
 	DC.B	$00		; $10 - GfxRefresh
 	DC.B	$00		; $11 - SprRefresh

@@ -369,6 +369,12 @@ AmgScrTitle:	AMGBUILD
 AmgBox0:	AMGVERS			; "AmiMasterGear <AMG_VER>": 2.1 in the RTG builds
 	DC.B	0
 	ELSE
+	IFD	AMG_V33			; the 3.3 version text (the release titles, no build info)
+AmgWTitle:	DC.B	"AmiMasterGear 3.3",0
+AmgSTitle:	DC.B	"AmiMasterGear 3.3.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
+AmgBox0:	DC.B	"AmiMasterGear 3.3",0
+AmgScrTitle:	DC.B	"AmiMasterGear 3.3 Screen.",0
+	ELSE
 	IFD	AMG_V32			; the 3.2 version text (the release titles, no build info)
 AmgWTitle:	DC.B	"AmiMasterGear 3.2",0
 AmgSTitle:	DC.B	"AmiMasterGear 3.2.  ",$A9," 1997-2026 Juan Antonio G",$F3,"mez G",$E1,"lvez and z00p",0
@@ -458,10 +464,14 @@ AmgScrTitle:	DC.B	"AmiMasterGear 1.1 Screen.",0
 	ENDC
 	ENDC
 	ENDC
+	ENDC
 AmgBox3:	DC.B	"and z00p",0
 	IFD	AMG_BUILDINFO
 AmgAb0:		AMGVERS			; the About box says the same as the credit box
 	DC.B	0
+	ELSE
+	IFD	AMG_V33
+AmgAb0:		DC.B	"AmiMasterGear 3.3",0
 	ELSE
 	IFD	AMG_V32
 AmgAb0:		DC.B	"AmiMasterGear 3.2",0
@@ -500,6 +510,7 @@ AmgAb0:		DC.B	"AmiMasterGear 1.3",0
 AmgAb0:		DC.B	"AmiMasterGear 1.2",0
 	ELSE
 AmgAb0:		DC.B	"AmiMasterGear 1.1",0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -2243,12 +2254,20 @@ AmgM224Set:
 	ENDC
 
 ; the copper list's header: show-fps strip, colours and the jump to the line list, before the picture
+	IFD	AMG_VPOS
+	JSR	AmgVpTop		; after 3.2: the same, higher on 60 Hz (AmgVPos.asm)
+	ELSE
 	MOVE.W	AmgTop,D1		; the picture's first Amiga line: $3B or $1B
+	ENDC
 	MOVE.W	D1,D2
 	SUB.W	#$0A,D2
 	LSL.W	#8,D2
 	MOVE.B	#$A1,D2
+	IFD	AMG_VPOS
+	JSR	AmgVpWin		; after 3.2: the same, shut with the fps off
+	ELSE
 	MOVE.W	D2,Plano1+18		; show-fps strip's window: $31A1 or $11A1
+	ENDC
 	MOVE.B	#$01,D2
 	MOVE.W	D2,Plano1+32		; its wait
 	ADD.W	#$0800,D2

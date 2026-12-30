@@ -1,6 +1,6 @@
 # AmiMasterGear
 
-**AmiMasterGear 3.2, community version** (29 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiMasterGear/releases) page.
+**AmiMasterGear 3.3, community version** (30 December 2026). Download: the LhA archive on the [Releases](https://github.com/z00p/AmiMasterGear/releases) page.
 
 AmiMasterGear is a Sega Master System, Game Gear and ColecoVision emulator for AGA Amigas and
 Picasso96 graphics boards, in 68020 assembly, by Juan Antonio Gómez Gálvez and z00p. It plays
@@ -39,7 +39,9 @@ layout). Version 3.0 adds the ColecoVision: its BIOS from the user's own copy (`
 Module (more RAM and an AY-3-8910 sound chip, fitted by default), MegaCart cartridges over 32 KB, both
 controllers' keypads on the keyboard and CD32 pads, and save states. Version 3.1 makes ColecoVision games much faster on a
 68030, plays the Super Game Module from both speakers on Paula and checks a save state before loading it. Version 3.2 gives the Z80's
-block instructions and interrupts the time they take on the console, so games keep in step with a real one. What changed is in [CHANGES.md](CHANGES.md).
+block instructions and interrupts the time they take on the console, so games keep in step with a real one. Version 3.3 does the
+same for the moment a game reads the video chip, sets the scroll or switches a memory bank, and puts the AGA picture
+(at 60 Hz) and the AGA menu in the middle of the screen. What changed is in [CHANGES.md](CHANGES.md).
 
 ## Running it
 
@@ -64,7 +66,8 @@ controllers.
 - Assembler: [vasm](http://sun.hasenbraten.de/vasm/), the 68k Motorola-syntax version
   (`vasmm68k_mot`, tested with 2.0f). Put it at `tools/vasmm68k_mot.exe`, have it on the
   PATH, or set `VASM`.
-- `sh build.sh rel32` builds the two 3.2 programs, `build/rel32/AGA` and `build/rel32/RTG`;
+- `sh build.sh rel33` builds the two 3.3 programs, `build/rel33/AGA` and `build/rel33/RTG`;
+  `sh build.sh rel32` the 3.2 programs byte for byte (`build/rel32/`),
   `sh build.sh rel31` the 3.1 programs byte for byte (`build/rel31/`),
   `sh build.sh rel30` the 3.0 programs byte for byte (`build/rel30/`), `sh build.sh rel25` and `rel24` the 2.5 and 2.4 programs byte for byte (`build/rel25/`,
   `build/rel24/`).
@@ -115,16 +118,19 @@ controllers.
 | `src/AmgAyFast.asm`, `src/AmgIdle.asm` | 3.1: the AY-3-8910, faster; a game's waiting loops in one step |
 | `src/AmgFznCon.asm` | 3.1: Load State's checks |
 | `src/AmgZtime.asm`, `src/AmgZtMac.asm` | 3.2: the Z80's block instructions at the console's cycles |
+| `src/AmgIoEnd.asm`, `src/AmgMapCyc.asm`, `src/AmgOutEnd.asm` | 3.3: port reads, bank switches and scroll writes at the console's cycle |
+| `src/AmgVPos.asm` | 3.3: the AGA picture's place at 60 Hz, and the strip above it |
+| `src/AmgMenuPos.asm` | 3.3: the AGA menu in the middle of the screen |
 | `src/AutoTest.asm` | test builds only (`-DAUTOTEST=1`), never in a release |
 | `docs/package/` | the ReadMe and sample config that go in the archive |
 | `release/icons/` | the program's icon |
 | `tools/` | the pad test cartridge, the big menu's logo and the release staging |
 
-The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.3, 2.0, 2.1, 2.2, 2.3, 2.3.1, 2.4, 2.5, 3.0, 3.1 and 3.2.
+The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.3, 2.0, 2.1, 2.2, 2.3, 2.3.1, 2.4, 2.5, 3.0, 3.1, 3.2 and 3.3.
 
 ## Credit
 
-- **AmiMasterGear:** Juan Antonio Gómez Gálvez (GUS Entertainment) and z00p (versions 1.1 to 3.2).
+- **AmiMasterGear:** Juan Antonio Gómez Gálvez (GUS Entertainment) and z00p (versions 1.1 to 3.3).
 - **Icons and graphics** in Juan's original: Multivac.
 - **CD32 pad read:** Afrotechmods / FAmiga.
 - **RTG menu kit, Pixel font, RTG mode kit and AHI sound module:** z00p (MIT).
@@ -134,7 +140,7 @@ The first commit is Juan's v0.8 source as he gave it; then versions 1.1, 1.2, 1.
 
 ## Licence
 
-AmiMasterGear is freeware by Juan Antonio Gómez Gálvez. Versions 1.1 to 3.2, by z00p, are a community
+AmiMasterGear is freeware by Juan Antonio Gómez Gálvez. Versions 1.1 to 3.3, by z00p, are a community
 update made and published with his permission. The CD32 pad read, the RTG menu and mode kits and the AHI sound module are
 under the MIT licence.
 See [NOTICE.md](NOTICE.md).

@@ -9,30 +9,34 @@ Juan began AmiMasterGear in 1997 and made it freeware. In 2026 he gave
 his sources (version 0.8) to the community. This community version,
 @VERSION@, is built from them and published with his permission.
 
-Version @VERSION@, 29 December 2026. New in 3.2: copying and searching
-memory, and a few other things the console's Z80 processor does, take
-as long as they do on the real machine, so games keep in step with it
-much better. 3.1 made ColecoVision games run much faster, played the
-Super Game Module from both speakers on Paula and made Load State check
-the file first (see "Save states"). 3.0 brought
-ColecoVision games, with the Super Game Module and MegaCart cartridges
-(see "ColecoVision"). 2.5 made the RTG program's big menu fill the whole
-width of a widescreen mode, with the labels in each group starting at
-the left ("Menu = 4:3" in the config brings back the old layout). 2.4
-brought a Sound menu in both programs, with AHI as a choice beside
-Paula (the default), which replaced the separate RTG AHI program, and
-a fix for the TMS9918 Graphic II picture on AGA. 2.3.1 fixed a hang in
-RTG AHI with AHI's own Paula modes. 2.3 brought sound through AHI
-(over a PiStorm's HDMI, for one), with the sound chip modelled in full
-and the Game Gear's stereo, and fixed a short stall about every 1.4
-seconds in the RTG programs on a PiStorm. 2.2 brought the console's
-own frame timing, the console and region taken from the cartridge, the
-Master System's border in the game's backdrop colour, save states
-(called frozen games before), and fixes for Back to the Future Part
-III, Wolfchild, Gunstar Heroes on AGA, Sushi Nights and the noise
-after a menu visit. 2.1 brought a choice of screen mode for the RTG
-program, the TMS9918 picture modes on RTG and a Display menu. 2.0
-brought the RTG program, which shows the game on a Picasso96 screen
+Version @VERSION@, 30 December 2026. New in 3.3: games read the video
+chip, set the scroll and switch memory banks at the same moment as on
+the console, so split screens and status bars stay steady. In the AGA
+program the picture is in the middle of a 60 Hz screen, and the dark
+grey band some displays showed above it has gone. The AGA menu is in the
+middle too (at 50 Hz with an AGA Workbench it stays at the top). 3.2
+gave copying and searching memory, and a few other things the console's
+Z80 processor does, the time they take on the real machine. 3.1 made
+ColecoVision games run much faster, played the Super Game Module from
+both speakers on Paula and made Load State check the file first (see
+"Save states"). 3.0 brought ColecoVision games, with the Super Game
+Module and MegaCart cartridges (see "ColecoVision"). 2.5 made the RTG
+program's big menu fill the whole width of a widescreen mode, with the
+labels in each group starting at the left ("Menu = 4:3" in the config
+brings back the old layout). 2.4 brought a Sound menu in both programs,
+with AHI as a choice beside Paula (the default), which replaced the
+separate RTG AHI program, and a fix for the TMS9918 Graphic II picture
+on AGA. 2.3.1 fixed a hang in RTG AHI with AHI's own Paula modes. 2.3
+brought sound through AHI (over a PiStorm's HDMI, for one), with the
+sound chip modelled in full and the Game Gear's stereo, and fixed a
+short stall about every 1.4 seconds in the RTG programs on a PiStorm.
+2.2 brought the console's own frame timing, the console and region taken
+from the cartridge, the Master System's border in the game's backdrop
+colour, save states (called frozen games before), and fixes for Back to
+the Future Part III, Wolfchild, Gunstar Heroes on AGA, Sushi Nights and
+the noise after a menu visit. 2.1 brought a choice of screen mode for
+the RTG program, the TMS9918 picture modes on RTG and a Display menu.
+2.0 brought the RTG program, which shows the game on a Picasso96 screen
 (PiStorm), with a big 1080p menu, scanlines and double buffering.
 
 Two programs, one drawer:
@@ -682,12 +686,15 @@ speeds.
 frame by frame, and in WinUAE the menu and Sonic (AGA and RTG), Donkey
 Kong (AGA), GG Aleste 3 and Smurf Rescue (RTG).
 
+3.3, on the A1200 with a PiStorm, with the test builds the release was
+made from. RTG: Power Strike II, Astro Force, Out Run and Gunstar
+Heroes. AGA: Sonic, R-Type, R-Type SGM (ColecoVision) and GG Shinobi
+II. On a PC: 171 cartridges compared with the Mesen emulator, frame by
+frame.
+
 
 Known differences
 -----------------
-- The video chip's interrupt comes about 14 Z80 cycles too early, a
-  small part of one picture line. A few games run a frame ahead of or
-  behind a real console because of it.
 - Sprite collisions in the Master System's own picture mode are still
   reported as version 0.8 did (a flag that changes on each read), not
   from the sprites.
