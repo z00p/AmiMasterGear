@@ -29,6 +29,10 @@
 ;                driver's level 6 is never held off), INTREQ cleared but EXTER and SOFTINT
 ;   AhiVbl, AhiCop  Juan's Inter (VERTB) and VDPEmul (COPER) exits: SOFTINT while AHI plays, so
 ;                exec's exit dispatches a task the interrupt woke (DESIGN.md 2.3)
+;   AMG_RTGTHAW  (3.3.1, RTG) the same takeover on Paula too: Forbid, EXTER and SOFTINT on from the
+;                play's EI (AmgPlayEna) to AhiLeave. VideoCore.card 2.0 has a refresh interrupt and
+;                Picasso96 may sleep for it in ScrollVPort (AmgRtgPan): with both off play stopped
+;                on its first picture. tests/vcirq stands in for that driver in WinUAE
 ;   AhiRtgWait   AmgRtgFrame's wait while AHI plays: StYield with AhiWaitBody
 ;   AmgAhiToca   TocaPSG (Juan's JMP, retargeted): the first time AhiStart (SaStart, StThaw $0030);
 ;                each frame SaFrame, the render, SaPut, then the registers for the next frame;
@@ -167,6 +171,10 @@ AhiRunOpenB	EQU	*
 	SF	AhiGone
 	SF	AhiYld
 	SF	AhiFbd
+	IFD	AMG_RTGTHAW
+	SF	AmgThaw
+	MOVE.W	#$C030,AmgPlayEna
+	ENDC
 	CLR.L	AhiLate
 	CLR.L	AhiLateF
 	CLR.L	AhiLateL
@@ -314,6 +322,10 @@ AhiCongela:
 	MOVE.W	$1C(A6),INTENA
 	TST.B	AhiOn
 	BNE.S	.ahi
+	IFD	AMG_RTGTHAW
+	TST.B	AmgRtgOn		; RTG on Paula: as AHI, the board's refresh interrupt is served
+	BNE.S	.ahi
+	ENDC
 	MOVE.W	D7,$9A(A6)		; Juan's
 	MOVE.W	$1E(A6),INTREQ
 	MOVE.W	D7,$9C(A6)
@@ -325,21 +337,38 @@ AhiCongela:
 	MOVE.W	#$1FFF,$9A(A6)		; INTEN and EXTER stay: the driver's interrupt is never held off
 	MOVE.W	$1E(A6),INTREQ
 	MOVE.W	#$7FFF-AHI_KEEPRQ,$9C(A6) ; the OS's pending EXTER and SOFTINT kept
+	IFD	AMG_RTGTHAW
+	TST.B	AmgRtgOn
+	BEQ.S	.nr
+	ST	AmgThaw			; the play's INTENA (Juan's EI at BUC): + EXTER, SOFTINT, so that
+	MOVE.W	#$8030|ST_OS,AmgPlayEna	; the first picture's pan can sleep (AHI: before AhiStart too)
+.nr:
+	ENDC
 	RTS
 
 ; ---- Juan's Inter, vertical blank (in place of ADDQ.W #1,IntFpsConta). Supervisor stack.
 AhiVbl:
 	ADDQ.W	#1,IntFpsConta
+	IFD	AMG_RTGTHAW
+	TST.B	AmgThaw
+	BNE.S	.t
+	ENDC
 	TST.B	AhiPlay
 	BEQ.S	.x
+.t:
 	MOVE.W	#$8004,$DFF09C		; SOFTINT: exec's exit dispatches
 .x:	RTS
 
 ; ---- Juan's VDPEmul's end (in place of MOVE.W #$0010,$DFF09C). Supervisor stack.
 AhiCop:
 	MOVE.W	#$0010,$DFF09C
+	IFD	AMG_RTGTHAW
+	TST.B	AmgThaw
+	BNE.S	.t
+	ENDC
 	TST.B	AhiPlay
 	BEQ.S	.x
+.t:
 	MOVE.W	#$8004,$DFF09C
 .x:	RTS
 
@@ -395,7 +424,7 @@ AmgAhiToca:
 	TST.B	AhiGone
 	BEQ.S	.ahi
 .paula:
-	IFD	AMG_SNDTEST
+	IFD	AMG_AHICYC
 	BSR	AhiCyc			; test: the visits on Paula leave for the menu too
 	ENDC
 	JMP	AmgPsgPlay
@@ -462,7 +491,13 @@ AmgAhiToca:
 	ENDC
 	MOVEM.L	(SP)+,D2-D7/A0-A5
 	RTS
-.fall:	JSR	StFreeze		; AHI gave up (no stream): Paula from now on
+.fall:
+	IFD	AMG_RTGTHAW
+	TST.B	AmgThaw			; RTG: EXTER and SOFTINT stay on for the pans
+	BNE.S	.fth
+	ENDC
+	JSR	StFreeze		; AHI gave up (no stream): Paula from now on
+.fth:
 	IFD	AMG_AHICHIP
 	JSR	AhiChipOff
 	ENDC
@@ -675,6 +710,13 @@ AhiLeave:
 	ENDC
 	MOVEM.L	(SP)+,D0-D1/A0-A1
 .x:
+	IFD	AMG_RTGTHAW
+	TST.B	AmgThaw			; RTG on Paula: EXTER and SOFTINT off before the giving back
+	BEQ.S	.nth
+	JSR	StFreeze
+	SF	AmgThaw
+.nth:
+	ENDC
 	IFD	AMG_CVSGM
 	JMP	AmgSgmLeave		; 3.0: the SGM's Paula stream off, then the MOVE (the same 6 bytes)
 	ELSE
@@ -685,6 +727,9 @@ AhiLeave:
 ; ---- AmgRtgClose's start, OS alive (the machine given back). Keeps every register.
 AhiRunClose:
 	MOVEM.L	D0-D7/A0-A6,-(SP)
+	IFD	AMG_RTGTHAW
+	MOVE.W	#$8004,$DFF09C		; a software interrupt queued as Juan's code cleared INTREQ runs now
+	ENDC
 	IFD	AMG_SOUNDMENU
 	JSR	AhiNoteSet		; what the sound played on, for the title (AmgSndMenu.asm)
 	ENDC
@@ -977,6 +1022,11 @@ AhiDrvTags:	DC.L	$80008065,AhiDrv	; AHIDB_Driver
 		DC.L	$8000007A,32		; AHIDB_BufferLen
 		DC.L	0
 AhiDrv:		DS.B	32
+	ENDC
+	IFD	AMG_RTGTHAW
+	CNOP	0,2
+AmgPlayEna:	DC.W	$C030		; the play's INTENA at Juan's EI (+ EXTER, SOFTINT on RTG)
+AmgThaw:	DC.B	0		; RTG play: EXTER and SOFTINT on, on Paula too
 	ENDC
 AhiOn:		DC.B	0		; AHI open this visit
 AhiPlay:	DC.B	0		; playing (thawed)

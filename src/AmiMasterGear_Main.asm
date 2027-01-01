@@ -90,6 +90,9 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 
 	BRA.S	Vamos
 	IFD	AMG_TITLES
+	IFD	AMG_V331
+	DC.B	"$VER: AmiMasterGear 3.3.1 (01.01.2027)",0,0
+	ELSE
 	IFD	AMG_V33
 	DC.B	"$VER: AmiMasterGear 3.3 (30.12.2026)",0,0
 	ELSE
@@ -130,6 +133,7 @@ AMGD_MENU=3		; the Display menu's number (AMG_DISPMENU, AMG_RTGMODE)
 	DC.B	"$VER: AmiMasterGear 1.2 (25.11.2026)",0,0
 	ELSE
 	DC.B	"$VER: AmiMasterGear 1.1 (23.11.2026)",0,0
+	ENDC
 	ENDC
 	ENDC
 	ENDC
@@ -1151,7 +1155,11 @@ TRETARDOB0:
 	NOP
 ; ----------------------------------
 
+	IFD	AMG_RTGTHAW
+	MOVE.W	AmgPlayEna,$DFF09A	; EI: $C030, on RTG + EXTER and SOFTINT (AmgAhi.asm)
+	ELSE
 	MOVE.W	#$C030,$DFF09A		; EI
+	ENDC
 BUC:	BRA.S	BUC			; JR $FE  (je,je,je)
 
 ; ----------------------------------

@@ -1,9 +1,28 @@
 # Changes from Juan's v0.8
 
-AmiMasterGear 3.3 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
+AmiMasterGear 3.3.1 is built from the sources of AmiMasterGear v0.8 (12 December 1999) by Juan
 Antonio Gómez Gálvez. This file lists what changed for the user, grouped. Every change sits
 behind its own assembler switch (`AMG_` names in `src/Amg10.asm`); without them the source
 builds Juan's v0.8 byte for byte.
+
+## 3.3.1 (1 January 2027)
+
+`sh build.sh rel331` builds the two 3.3.1 programs (`build/rel331/AGA` and `RTG`): 3.3's switches, the
+one below (RTG only) and the 3.3.1 texts (`AMG_V331`). `sh build.sh rel33` still builds 3.3's programs
+byte for byte.
+
+### RTG on a PiStorm
+- Black screen fixed: with version 2.0 of Emu68's graphics driver (`VideoCore.card`), RTG games with
+  the sound on Paula stopped on a black screen before their first picture, and the Amiga had to be
+  reset. They now play (`AMG_RTGTHAW`, `src/AmgAhi.asm`).
+- Cause: the new driver waits for its own interrupt when the picture changes. AmiMasterGear switched
+  that interrupt off while a game was running. The RTG program now leaves it on, as it already did
+  with AHI.
+- 3.3 and older with that driver: `INTERRUPT=NO` in the tooltypes of `DEVS:Monitors/VideoCore` should
+  avoid it. 3.3.1 doesn't need it.
+
+### AGA
+- Only the version number and dates have changed.
 
 ## 3.3 (30 December 2026)
 

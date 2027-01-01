@@ -10,6 +10,8 @@
 #                                        build/rel21/RTG (the rtg list without build info, release titles)
 #   sh build.sh rel22                    the 2.2 programs: build/rel22/AGA (the aga22 list) and build/rel22/RTG
 #                                        (the rtg list), both without build info, 2.2 texts (AMG_V22)
+#   sh build.sh rel331                   the 3.3.1 programs: build/rel331/AGA and RTG (rel33's; the RTG one + the OS's
+#                                        interrupts served in play, AMG_RTGTHAW; 3.3.1 texts: AMG_V331)
 #   sh build.sh rel33                    the 3.3 programs: build/rel33/AGA and RTG (rel32's + ports read and
 #                                        written at the console's cycle, a bank switch's own cycles, and on AGA
 #                                        the 60 Hz picture in the middle; 3.3 texts: AMG_V33)
@@ -383,6 +385,18 @@ if [ "$1" = rel33 ]; then
   for s in $AGA21 V21 $REL22 $AGA23 VPOS MENUPOS V33; do agadefs="$agadefs -DAMG_$s=1"; done
   OUT=build/rel33/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
   OUT=build/rel33/RTG RELVER=V33 VASMDEFS="$VASMDEFS $reldefs" sh "$0" rtgrel23
+  exit $?
+fi
+# rel331 builds the two 3.3.1 programs into build/rel331: rel33's switches with the 3.3.1 texts (AMG_V331), the RTG one
+# + AMG_RTGTHAW (src/AmgAhi.asm). Test build 306 (RTG) differs from it in the version texts only; the AGA one is 3.3's
+# but for the texts.
+if [ "$1" = rel331 ]; then
+  reldefs=""
+  for s in $REL30 $SW31 WIDESPEED SGMBOTH ZTIME IOEND MAPCYC OUTEND; do reldefs="$reldefs -DAMG_$s=1"; done
+  agadefs="$VASMDEFS $reldefs"
+  for s in $AGA21 V21 $REL22 $AGA23 VPOS MENUPOS V331; do agadefs="$agadefs -DAMG_$s=1"; done
+  OUT=build/rel331/AGA VASMDEFS="$agadefs" sh "$0" rel || exit 1
+  OUT=build/rel331/RTG RELVER=V331 VASMDEFS="$VASMDEFS $reldefs -DAMG_RTGTHAW=1" sh "$0" rtgrel23
   exit $?
 fi
 # rel22 builds both 2.2 programs: AGA (the aga22 list) and RTG (the rtg list), no build info, 2.2 texts
